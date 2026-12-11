@@ -3,6 +3,7 @@ import { EditorView, keymap } from "@codemirror/view";
 import { MermaidCodeMirror } from "@visimer/codemirror";
 import { MermaidCanvasView } from "@visimer/dom";
 import mermaid from "mermaid";
+import { diagramOf, renamed } from "./diagrams.ts";
 import { Editor } from "./document.ts";
 import { createSearch } from "./find.ts";
 import { createKeymap, type Press } from "./keys.ts";
@@ -19,12 +20,25 @@ function center(element: Element) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+const ENTITY = /^(node|edge|participant|event|state|trans|class|rel|entity|erel|task):/;
+
+function above(a: Element, b: Element) {
+  const first = a.getBoundingClientRect();
+  const second = b.getBoundingClientRect();
+  return (first.top - second.top || first.height - second.height) < 0;
+}
+
 function locate(canvas: Element): Target[] {
   const found = new Map<string, Element>();
   for (const element of canvas.querySelectorAll("[data-mw-entity]")) {
     const id = element.getAttribute("data-mw-entity")!;
-    if (!/^(node|edge):/.test(id)) continue;
-    if (!found.has(id) || element instanceof SVGPathElement) found.set(id, element);
+    if (!ENTITY.test(id)) continue;
+    const kept = found.get(id);
+    const better =
+      !kept ||
+      element instanceof SVGPathElement ||
+      (id.startsWith("participant:") && above(element, kept));
+    if (better) found.set(id, element);
   }
   return [...found].map(([id, element]) => {
     const { x, y } = center(element);
@@ -50,6 +64,17 @@ export function mountEditor(
   skin: Skin,
 ) {
   const editor = new Editor({ code: value });
+  let diagram = diagramOf(editor.result);
+  let held: string | undefined;
+  let selectRoot = true;
+  editor.on("selectionChange", ({ entityIds }) => (held = entityIds[0]));
+  editor.on("change", ({ origin, result }) => {
+    const next = diagramOf(result);
+    const moved = held && renamed(diagram, next, held);
+    diagram = next;
+    if (moved) editor.setSelection([moved], "canvas");
+    if (origin === "api") selectRoot = true;
+  });
   const view = new MermaidCanvasView({
     editor,
     container: canvas,
@@ -79,13 +104,15 @@ export function mountEditor(
 
   function markSource() {
     for (const g of canvas.querySelectorAll("[data-mw-entity]"))
-      g.classList.toggle(
-        "mw-connect-source",
-        g.getAttribute("data-mw-entity") === `node:${keys.source}`,
-      );
+      g.classList.toggle("mw-connect-source", g.getAttribute("data-mw-entity") === keys.source);
   }
 
   view.on("render", ({ ok }) => {
+    if (ok && selectRoot) {
+      selectRoot = false;
+      const root = diagram?.root;
+      if (root) editor.setSelection([root], "canvas");
+    }
     markSource();
     const press = pending;
     pending = undefined;
@@ -93,11 +120,11 @@ export function mountEditor(
   });
 
   function chooseFromMenu(key: string) {
-    const edge = editor.result.flowchart?.edges.find((x) => x.entityId === editor.selection[0]);
+    const index = diagram?.links.findIndex((l) => l.id === editor.selection[0]) ?? -1;
     if (key === "x") keys.press("d");
     else menu.press(key);
-    const reversed = edge && !editor.selection.length && editor.result.flowchart?.edges[edge.order];
-    if (key === "r" && reversed) editor.setSelection([reversed.entityId], "canvas");
+    const reversed = !editor.selection.length && diagram?.links[index];
+    if (key === "r" && reversed) editor.setSelection([reversed.id], "canvas");
   }
 
   function onCanvasKey(e: KeyboardEvent) {
@@ -128,7 +155,7 @@ export function mountEditor(
       if (inMenu) chooseFromMenu(e.key);
       return;
     }
-    if (e.key === "/" && editor.result.flowchart) {
+    if (e.key === "/" && diagram) {
       e.preventDefault();
       e.stopImmediatePropagation();
       search.open();
@@ -145,6 +172,12 @@ export function mountEditor(
     else pending = press;
   }
   canvas.addEventListener("keydown", onCanvasKey, true);
+  const listeners = new AbortController();
+  const options = { capture: true, signal: listeners.signal };
+  const ignoreHover = (ignore: boolean) => () => canvas.toggleAttribute("data-keyboard", ignore);
+  addEventListener("keydown", ignoreHover(true), options);
+  addEventListener("pointermove", ignoreHover(false), options);
+  addEventListener("pointerdown", ignoreHover(false), options);
   canvas.focus({ preventScroll: true });
 
   return {
@@ -152,6 +185,7 @@ export function mountEditor(
     setSkin: (next: Skin) => view.setMermaidConfig(themeConfig(next)),
     destroy() {
       canvas.removeEventListener("keydown", onCanvasKey, true);
+      listeners.abort();
       search.destroy();
       pane.destroy();
       view.destroy();

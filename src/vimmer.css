@@ -591,6 +591,10 @@ body:has(.visimer-playground[data-skin="light"]) {
   --highlight-width: 1px;
 }
 
+.site-demo-canvas[data-keyboard] :is([data-mw-entity], [data-mw-entity] *, [data-mw-hit-overlay]) {
+  pointer-events: none !important;
+}
+
 .visimer-site :is(.site-demo-canvas, .cm-content):focus-visible {
   outline: none;
 }

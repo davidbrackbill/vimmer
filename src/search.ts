@@ -1,18 +1,21 @@
-import type { FlowGraph } from "@visimer/core";
+import type { Diagram } from "./diagrams.ts";
 import type { Target } from "./spatial.ts";
 
-export function matches(graph: FlowGraph, query: string): string[] {
+export function matches({ nodes, links }: Diagram, query: string): string[] {
   const wanted = query.trim().toLowerCase().replaceAll("->", "→");
   if (!wanted) return [];
-  const has = (...texts: (string | null)[]) =>
-    texts.some((text) => text?.toLowerCase().includes(wanted));
-  const label = (id: string) => graph.nodeById.get(id)?.label ?? id;
+  const has = (...texts: string[]) => texts.some((text) => text.toLowerCase().includes(wanted));
+  const end = (id: string) => {
+    const name = id.slice(id.indexOf(":") + 1);
+    return nodes.find((n) => n.id === id) ?? { name, label: name };
+  };
   return [
-    ...graph.nodes.filter((n) => has(n.label, n.id)),
-    ...graph.edges.filter((e) =>
-      has(e.label, `${label(e.source)} → ${label(e.target)}`, `${e.source} → ${e.target}`),
-    ),
-  ].map((found) => found.entityId);
+    ...nodes.filter((n) => has(n.label, n.name)),
+    ...links.filter((l) => {
+      const [from, to] = [end(l.source), end(l.target)];
+      return has(l.label, `${from.label} → ${to.label}`, `${from.name} → ${to.name}`);
+    }),
+  ].map((found) => found.id);
 }
 
 export interface Box {

@@ -1,6 +1,6 @@
 # vimmer
 
-A keyboard-first visual editor for Mermaid flowcharts, built on
+A keyboard-first visual editor for Mermaid diagrams, built on
 [Visimer](https://github.com/inkeep/visimer). The source sits beside the drawn
 diagram, and either side can be edited. Putting the caret in the source selects
 that node or link in the diagram.
@@ -34,3 +34,8 @@ and returns to normal mode on that node or link.
 | `v`, then a letter         | use the popover in the header             |
 | `d`                        | delete and select the parent              |
 | `u`, ctrl+r                | undo, redo                                |
+
+The keys work in flowchart, state, class, ER, sequence and Gantt diagrams. In a
+sequence diagram, `n` adds a participant, `o` replies after the selected message
+and `O` or `I` adds one before it. In a Gantt chart, `o` adds the next task, `O`
+or `I` the one before, and there is nothing to connect.
