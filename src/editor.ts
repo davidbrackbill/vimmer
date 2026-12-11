@@ -156,6 +156,12 @@ export function mountEditor(
     else pending = press;
   }
   canvas.addEventListener("keydown", onCanvasKey, true);
+  const listeners = new AbortController();
+  const options = { capture: true, signal: listeners.signal };
+  const ignoreHover = (ignore: boolean) => () => canvas.toggleAttribute("data-keyboard", ignore);
+  addEventListener("keydown", ignoreHover(true), options);
+  addEventListener("pointermove", ignoreHover(false), options);
+  addEventListener("pointerdown", ignoreHover(false), options);
   canvas.focus({ preventScroll: true });
 
   return {
@@ -163,6 +169,7 @@ export function mountEditor(
     setSkin: (next: Skin) => view.setMermaidConfig(themeConfig(next)),
     destroy() {
       canvas.removeEventListener("keydown", onCanvasKey, true);
+      listeners.abort();
       search.destroy();
       pane.destroy();
       view.destroy();
