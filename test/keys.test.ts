@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { MermaidWysiwygEditor } from "@visimer/core";
 import { Editor } from "../src/document.ts";
-import { createKeymap } from "../src/keys.ts";
+import { createKeymap, rootOf } from "../src/keys.ts";
 import { actionKeys } from "../src/menu.ts";
 import { matches, panToward } from "../src/search.ts";
 import type { Target } from "../src/spatial.ts";
@@ -42,10 +42,15 @@ describe("motions", () => {
     expect(editor.selection).toEqual([to]);
   });
 
-  test("a motion with nothing selected picks the first node", () => {
-    const { editor, press } = setup(TREE);
+  test("a motion with nothing selected picks the root", () => {
+    const { editor, press } = setup("flowchart TD\n  B --> C\n  A --> B");
     press("j");
     expect(editor.selection).toEqual(["node:A"]);
+  });
+
+  test("a diagram that is all cycle takes its first node as the root", () => {
+    const { editor } = setup("flowchart TD\n  A --> B --> A");
+    expect(rootOf(editor.result.flowchart!)).toBe("node:A");
   });
 });
 

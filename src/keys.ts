@@ -13,6 +13,9 @@ const isMotion = (key: string): key is Motion => ["h", "j", "k", "l"].includes(k
 const parentOf = (graph: FlowGraph, id: string) =>
   graph.edges.find((e) => e.target === id && e.source !== id)?.source;
 
+export const rootOf = (graph: FlowGraph) =>
+  (graph.nodes.find((n) => !parentOf(graph, n.id)) ?? graph.nodes[0])?.entityId;
+
 export function createKeymap(editor: MermaidWysiwygEditor, locate: () => Target[]) {
   let source: string | undefined;
 
@@ -70,8 +73,7 @@ export function createKeymap(editor: MermaidWysiwygEditor, locate: () => Target[
     const edge = graph.edges.find((e) => e.entityId === selected);
 
     if (isMotion(key)) {
-      const first = graph.nodes[0]?.entityId;
-      const next = selected ? nearest(locate(), selected, key) : first;
+      const next = selected ? nearest(locate(), selected, key) : rootOf(graph);
       if (next) editor.setSelection([next], "canvas");
       return {};
     }

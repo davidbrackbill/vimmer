@@ -5,7 +5,7 @@ import { MermaidCanvasView } from "@visimer/dom";
 import mermaid from "mermaid";
 import { Editor } from "./document.ts";
 import { createSearch } from "./find.ts";
-import { createKeymap, type Press } from "./keys.ts";
+import { createKeymap, type Press, rootOf } from "./keys.ts";
 import { createMenu } from "./popover.ts";
 import type { Target } from "./spatial.ts";
 import { type Skin, themeConfig } from "./theme.ts";
@@ -85,7 +85,18 @@ export function mountEditor(
       );
   }
 
+  let selectRoot = true;
+  editor.on("change", ({ origin }) => {
+    if (origin === "api") selectRoot = true;
+  });
+
   view.on("render", ({ ok }) => {
+    if (ok && selectRoot) {
+      selectRoot = false;
+      const graph = editor.result.flowchart;
+      const root = graph && rootOf(graph);
+      if (root) editor.setSelection([root], "canvas");
+    }
     markSource();
     const press = pending;
     pending = undefined;
