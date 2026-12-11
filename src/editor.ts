@@ -2,7 +2,7 @@ import { Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { MermaidCodeMirror } from "@visimer/codemirror";
 import { MermaidCanvasView } from "@visimer/dom";
-import mermaid from "mermaid";
+import type { MermaidConfig } from "mermaid";
 import { diagramOf, renamed } from "./diagrams.ts";
 import { Editor } from "./document.ts";
 import { createSearch } from "./find.ts";
@@ -10,6 +10,20 @@ import { createKeymap, type Press } from "./keys.ts";
 import { createMenu } from "./popover.ts";
 import type { Target } from "./spatial.ts";
 import { type Skin, themeConfig } from "./theme.ts";
+
+function lazyMermaid() {
+  let config: MermaidConfig;
+  const load = async () => {
+    const { default: mermaid } = await import("mermaid");
+    mermaid.initialize(config);
+    return mermaid;
+  };
+  return {
+    initialize: (next: MermaidConfig) => void (config = next),
+    render: async (id: string, code: string) => (await load()).render(id, code),
+    parse: async (code: string) => (await load()).parse(code),
+  };
+}
 
 function center(element: Element) {
   if (element instanceof SVGPathElement) {
@@ -78,7 +92,7 @@ export function mountEditor(
   const view = new MermaidCanvasView({
     editor,
     container: canvas,
-    mermaid,
+    mermaid: lazyMermaid(),
     panZoom: true,
     debounceMs: 80,
     accentColor: "var(--demo-action)",
@@ -178,6 +192,7 @@ export function mountEditor(
   addEventListener("keydown", ignoreHover(true), options);
   addEventListener("pointermove", ignoreHover(false), options);
   addEventListener("pointerdown", ignoreHover(false), options);
+  document.fonts.addEventListener("loadingdone", () => view.setMermaidConfig({}), options);
   canvas.focus({ preventScroll: true });
 
   return {
