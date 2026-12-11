@@ -1,4 +1,5 @@
-import { type FlowGraph, MermaidWysiwygEditor } from "@visimer/core";
+import { MermaidWysiwygEditor } from "@visimer/core";
+import { diagramOf, type Place } from "./diagrams.ts";
 import { type Motion, nearest, type Target } from "./spatial.ts";
 
 export interface Press {
@@ -6,56 +7,33 @@ export interface Press {
   caret?: "start" | "end";
 }
 
-const NEW_LABEL = "New";
+const PLACES: Record<string, Place> = {
+  n: "alone",
+  o: "child",
+  A: "child",
+  O: "sibling",
+  I: "before",
+};
 
 const isMotion = (key: string): key is Motion => ["h", "j", "k", "l"].includes(key);
-
-const parentOf = (graph: FlowGraph, id: string) =>
-  graph.edges.find((e) => e.target === id && e.source !== id)?.source;
-
-export const rootOf = (graph: FlowGraph) =>
-  (graph.nodes.find((n) => !parentOf(graph, n.id)) ?? graph.nodes[0])?.entityId;
 
 export function createKeymap(editor: MermaidWysiwygEditor, locate: () => Target[]) {
   let source: string | undefined;
 
-  function create(wire: (scratch: MermaidWysiwygEditor, id: string) => void): Press {
+  function add(place: Place, selected: string | undefined): Press {
     const scratch = new MermaidWysiwygEditor({ code: editor.code });
-    const created = scratch.dispatch({ type: "addNode", label: NEW_LABEL })!.created![0]!;
-    wire(scratch, created.slice(5));
+    const created = diagramOf(scratch.result)!.add(scratch, place, selected);
+    if (!created) return {};
     editor.setCode(scratch.code, "canvas");
     editor.setSelection([created], "canvas");
     return { edit: created };
   }
 
-  const add = (parent: string | undefined) =>
-    create((scratch, id) => {
-      if (parent) scratch.dispatch({ type: "connect", source: parent, target: id });
-    });
-
-  const addBefore = (node: string) =>
-    create((scratch, id) => {
-      const incoming = () =>
-        scratch.result.flowchart!.edges.find((e) => e.target === node && e.source !== node);
-      for (let edge = incoming(); edge; edge = incoming()) {
-        const { entityId, source, label, seg } = edge;
-        scratch.dispatch({ type: "deleteEdge", edgeId: entityId });
-        scratch.dispatch({
-          type: "connect",
-          source,
-          target: id,
-          label: label ?? undefined,
-          line: seg.line,
-          arrowEnd: seg.arrowEnd,
-        });
-      }
-      scratch.dispatch({ type: "connect", source: id, target: node });
-    });
-
   function press(key: string): Press | null {
-    const graph = editor.result.flowchart;
-    if (!graph) return null;
-    if (source && !graph.nodeById.has(source)) source = undefined;
+    const diagram = diagramOf(editor.result);
+    if (!diagram) return null;
+    const isNode = (id: string) => diagram.nodes.some((n) => n.id === id);
+    if (source && !isNode(source)) source = undefined;
 
     if (key === "u" || key === "ctrl+r") {
       if (key === "u") editor.undo();
@@ -69,44 +47,38 @@ export function createKeymap(editor: MermaidWysiwygEditor, locate: () => Target[
 
     const [selected, ...others] = editor.selection;
     if (others.length) return null;
-    const node = selected?.startsWith("node:") ? selected.slice(5) : undefined;
-    const edge = graph.edges.find((e) => e.entityId === selected);
+    const node = selected && isNode(selected) ? selected : undefined;
 
     if (isMotion(key)) {
-      const next = selected ? nearest(locate(), selected, key) : rootOf(graph);
+      const next = selected ? nearest(locate(), selected, key) : diagram.root;
       if (next) editor.setSelection([next], "canvas");
       return {};
     }
 
     if (key === "Enter") {
       if (source && node) {
-        if (node !== source) editor.dispatch({ type: "connect", source, target: node });
+        if (node !== source) editor.dispatch(diagram.connect!(source, node));
         source = undefined;
-        editor.setSelection([`node:${node}`], "canvas");
+        editor.setSelection([node], "canvas");
       }
       return {};
     }
 
-    if (key === "n") return add(undefined);
-    if (key === "A" || key === "o") return edge ? {} : add(node);
-    if (key === "I") {
-      if (edge) return {};
-      return node ? addBefore(node) : add(undefined);
-    }
-    if (key === "O") return edge ? {} : add(node && parentOf(graph, node));
+    const place = PLACES[key];
+    if (place) return add(place, selected);
 
-    if (!node && !edge) return null;
+    if (!selected || (!node && !diagram.links.some((l) => l.id === selected))) return null;
     if (key === "i") return { edit: selected, caret: "start" };
     if (key === "a") return { edit: selected, caret: "end" };
 
     if (key === "d") {
-      const back = node ? parentOf(graph, node) : edge!.source;
-      editor.deleteEntities([selected!], "canvas");
-      if (back) editor.setSelection([`node:${back}`], "canvas");
+      const back = diagram.back(selected);
+      editor.deleteEntities([selected], "canvas");
+      if (back) editor.setSelection([back], "canvas");
       return {};
     }
 
-    if (key === "c" && node) {
+    if (key === "c" && node && diagram.connect) {
       source = node;
       return {};
     }

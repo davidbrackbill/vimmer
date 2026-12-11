@@ -6,6 +6,8 @@ doesn't.
 ## Layout
 
 - `src/keys.ts`: what each key does to a `@visimer/core` editor.
+- `src/diagrams.ts`: each diagram type as nodes and links, and what adding or
+  connecting means in it.
 - `src/spatial.ts`: where `hjkl` goes, given drawn positions.
 - `src/search.ts` and `src/find.ts`: what `/` matches, and its search box, which
   pans by writing the view's private pan fields.

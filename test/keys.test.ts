@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { MermaidWysiwygEditor } from "@visimer/core";
+import { diagramOf, renamed } from "../src/diagrams.ts";
 import { Editor } from "../src/document.ts";
-import { createKeymap, rootOf } from "../src/keys.ts";
+import { createKeymap } from "../src/keys.ts";
+import { PRESETS } from "../src/samples.ts";
 import { actionKeys } from "../src/menu.ts";
 import { matches, panToward } from "../src/search.ts";
 import type { Target } from "../src/spatial.ts";
@@ -50,7 +52,7 @@ describe("motions", () => {
 
   test("a diagram that is all cycle takes its first node as the root", () => {
     const { editor } = setup("flowchart TD\n  A --> B --> A");
-    expect(rootOf(editor.result.flowchart!)).toBe("node:A");
+    expect(diagramOf(editor.result)!.root).toBe("node:A");
   });
 });
 
@@ -119,7 +121,7 @@ describe("editing", () => {
   test("c marks a source and Enter on a target connects it", () => {
     const { editor, keys, press } = setup(TREE, "node:C");
     press("c");
-    expect(keys.source).toBe("C");
+    expect(keys.source).toBe("node:C");
     editor.setSelection(["node:D"]);
     press("Enter");
     expect(edges(editor)).toContain("C>D");
@@ -153,8 +155,132 @@ describe("editing", () => {
     expect(editor.code).toBe(code);
   });
 
-  test("other diagram types are left alone", () => {
-    expect(setup("sequenceDiagram\n  A->>B: hi").press("o")).toBeNull();
+  test("unsupported diagram types are left alone", () => {
+    expect(setup('pie\n  "a" : 1').press("o")).toBeNull();
+  });
+});
+
+describe.each([
+  ["state", PRESETS.state, "state:Editing", "state:Previewing"],
+  ["class", PRESETS.class, "class:Editor", "class:Diagram"],
+  ["er", PRESETS.er, "entity:DOC", "entity:EDGE"],
+  ["sequence", PRESETS.sequence, "participant:H", "participant:D"],
+])("%s diagrams", (_, code, root, other) => {
+  const diagram = (editor: MermaidWysiwygEditor) => diagramOf(editor.result)!;
+
+  test("the root is found and a motion with nothing selected picks it", () => {
+    const { editor, press } = setup(code);
+    press("j");
+    expect(editor.selection).toEqual([root]);
+  });
+
+  test("n adds a node as one undo step", () => {
+    const { editor, press } = setup(code, root);
+    const count = diagram(editor).nodes.length;
+    const added = press("n")!.edit!;
+    expect(diagram(editor).nodes).toHaveLength(count + 1);
+    expect(editor.selection).toEqual([added]);
+    press("u");
+    expect(editor.code).toBe(code);
+  });
+
+  test("c then Enter connects two nodes", () => {
+    const { editor, press } = setup(code, root);
+    press("c");
+    editor.setSelection([other]);
+    press("Enter");
+    expect(diagram(editor).links).toContainEqual(
+      expect.objectContaining({ source: root, target: other }),
+    );
+  });
+
+  test("d removes the selected node", () => {
+    const { editor, press } = setup(code, other);
+    press("d");
+    expect(diagram(editor).nodes.map((n) => n.id)).not.toContain(other);
+  });
+});
+
+describe.each([
+  ["state", PRESETS.state, "state:Previewing"],
+  ["class", PRESETS.class, "class:Diagram"],
+  ["er", PRESETS.er, "entity:NODE"],
+])("%s links", (_, code, node) => {
+  const ends = (editor: MermaidWysiwygEditor) => diagramOf(editor.result)!.links;
+
+  test("o adds a connected child", () => {
+    const { editor, press } = setup(code, node);
+    const target = press("o")!.edit!;
+    expect(ends(editor)).toContainEqual(expect.objectContaining({ source: node, target }));
+  });
+
+  test("I moves incoming links to a new node ahead of this one", () => {
+    const { editor, press } = setup(code, node);
+    const incoming = ends(editor).filter((l) => l.target === node).length;
+    const added = press("I")!.edit!;
+    expect(ends(editor).filter((l) => l.target === added)).toHaveLength(incoming);
+    expect(ends(editor).filter((l) => l.target === node)).toEqual([
+      expect.objectContaining({ source: added }),
+    ]);
+  });
+});
+
+describe("sequence messages", () => {
+  const messages = (editor: MermaidWysiwygEditor) =>
+    diagramOf(editor.result)!.links.map((l) => `${l.source.slice(12)}>${l.target.slice(12)}`);
+
+  test.each([
+    ["o", ["H>E", "E>D", "D>E", "D>E", "E>H"]],
+    ["O", ["H>E", "E>D", "E>D", "D>E", "E>H"]],
+  ])("%s on a message adds one beside it and selects it", (key, expected) => {
+    const { editor, press } = setup(PRESETS.sequence, "event:5");
+    const added = press(key)!.edit!;
+    expect(messages(editor)).toEqual(expected);
+    expect(editor.selection).toEqual([added]);
+    expect(editor.code.split("\n")[Number(added.slice(6))]).toContain(": message");
+  });
+
+  test("o on a participant sends a message to its neighbor", () => {
+    const { editor, press } = setup(PRESETS.sequence, "participant:D");
+    press("o");
+    expect(messages(editor).at(-1)).toBe("D>E");
+  });
+
+  test("d on a message selects the one before it", () => {
+    const { editor, press } = setup(PRESETS.sequence, "event:5");
+    press("d");
+    expect(editor.selection).toEqual(["event:4"]);
+  });
+});
+
+describe("gantt tasks", () => {
+  const names = (editor: MermaidWysiwygEditor) =>
+    diagramOf(editor.result)!.nodes.map((n) => n.name);
+
+  test.each([
+    ["o", 1],
+    ["O", 0],
+  ])("%s adds a task beside the selected one", (key, index) => {
+    const { editor, press } = setup(PRESETS.gantt, "task:4");
+    const added = press(key)!.edit!;
+    expect(names(editor).indexOf("New task")).toBe(index);
+    expect(editor.selection).toEqual([added]);
+  });
+
+  test("d selects the task before, and c does nothing", () => {
+    const { editor, press } = setup(PRESETS.gantt, "task:5");
+    expect(press("c")).toBeNull();
+    press("d");
+    expect(editor.selection).toEqual(["task:4"]);
+  });
+});
+
+describe("renaming", () => {
+  test("a node whose id changes with its name is still found", () => {
+    const editor = new Editor({ code: PRESETS.class });
+    const before = diagramOf(editor.result);
+    editor.dispatch({ type: "cl.renameClass", id: "Editor", name: "Pane" });
+    expect(renamed(before, diagramOf(editor.result), "class:Editor")).toBe("class:Pane");
   });
 });
 
@@ -186,9 +312,9 @@ describe("popover letters", () => {
 });
 
 describe("search", () => {
-  const graph = new Editor({
-    code: "flowchart TD\n  A[Start] -->|yes| B[Stop]\n  B --> C[Restart]",
-  }).result.flowchart!;
+  const graph = diagramOf(
+    new Editor({ code: "flowchart TD\n  A[Start] -->|yes| B[Stop]\n  B --> C[Restart]" }).result,
+  )!;
 
   test.each([
     ["STAR", ["node:A", "node:C", "edge:A->B#0", "edge:B->C#0"]],

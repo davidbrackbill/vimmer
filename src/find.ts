@@ -1,5 +1,6 @@
 import type { MermaidWysiwygEditor } from "@visimer/core";
 import type { MermaidCanvasView } from "@visimer/dom";
+import { diagramOf } from "./diagrams.ts";
 import { matches, panToward } from "./search.ts";
 import type { Target } from "./spatial.ts";
 
@@ -51,7 +52,7 @@ export function createSearch(
   input.addEventListener(
     "input",
     () => {
-      found = matches(editor.result.flowchart!, input.value);
+      found = matches(diagramOf(editor.result)!, input.value);
       index = 0;
       show();
     },
