@@ -33,14 +33,6 @@ export interface Diagram {
   connect?(source: string, target: string): EditorOp;
 }
 
-interface Wiring {
-  nodes: Item[];
-  links: Link[];
-  addNode: EditorOp;
-  connect(source: string, target: string): EditorOp;
-  retarget(scratch: MermaidWysiwygEditor, from: string, to: string): void;
-}
-
 const nameOf = (id: string) => id.slice(id.indexOf(":") + 1);
 
 const created = (scratch: MermaidWysiwygEditor, op: EditorOp) => scratch.dispatch(op)!.created![0]!;
@@ -53,11 +45,54 @@ function insertLine(scratch: MermaidWysiwygEditor, index: number, text: string, 
   return before ? index : index + 1;
 }
 
-function graph({ nodes, links, addNode, connect, retarget }: Wiring): Diagram {
+function retarget(scratch: MermaidWysiwygEditor, from: string, to: string) {
+  const { flowchart, state, classGraph, er } = scratch.result;
+  const incoming = <T extends { source: string; target: string }>(links: T[]) =>
+    links.filter((l) => l.target === from && l.source !== from);
+  if (!flowchart) {
+    const links: { source: string; target: string; stmt: { targetSpan: Span } }[] =
+      state?.transitions ?? classGraph?.relations ?? er!.relations;
+    scratch.applyEdits(incoming(links).map((l) => ({ ...l.stmt.targetSpan, text: to })));
+    return;
+  }
+  const next = () => incoming(scratch.result.flowchart!.edges)[0];
+  for (let edge = next(); edge; edge = next()) {
+    const { entityId, source, label, seg } = edge;
+    const { line, arrowEnd } = seg;
+    scratch.dispatch({ type: "deleteEdge", edgeId: entityId });
+    scratch.dispatch({
+      type: "connect",
+      source,
+      target: to,
+      label: label ?? undefined,
+      line,
+      arrowEnd,
+    });
+  }
+}
+
+function graph(
+  kind: string,
+  items: { entityId: string; id: string; label: string }[],
+  relations: { entityId: string; source: string; target: string; label: string | null }[],
+  addNode: EditorOp,
+  connectType: "connect" | "st.connect" | "cl.connect" | "er.connect",
+): Diagram {
+  const nodes = items.map((n) => ({ id: n.entityId, name: n.id, label: n.label }));
+  const links = relations.map((l) => ({
+    id: l.entityId,
+    label: l.label ?? "",
+    source: `${kind}:${l.source}`,
+    target: `${kind}:${l.target}`,
+  }));
   const isNode = (id: string) => nodes.some((n) => n.id === id);
   const parentOf = (id: string) =>
     links.find((l) => l.target === id && l.source !== id && isNode(l.source))?.source;
-  const wire = (source: string, target: string) => connect(nameOf(source), nameOf(target));
+  const wire = (source: string, target: string): EditorOp => ({
+    type: connectType,
+    source: nameOf(source),
+    target: nameOf(target),
+  });
 
   return {
     nodes,
@@ -79,38 +114,6 @@ function graph({ nodes, links, addNode, connect, retarget }: Wiring): Diagram {
       return id;
     },
   };
-}
-
-const retargetSpans =
-  (
-    read: (result: ParseResult) => {
-      source: string;
-      target: string;
-      stmt: { targetSpan: Span };
-    }[],
-  ) =>
-  (scratch: MermaidWysiwygEditor, from: string, to: string) =>
-    scratch.applyEdits(
-      read(scratch.result)
-        .filter((l) => l.target === from && l.source !== from)
-        .map((l) => ({ ...l.stmt.targetSpan, text: to })),
-    );
-
-function retargetEdges(scratch: MermaidWysiwygEditor, from: string, to: string) {
-  const incoming = () =>
-    scratch.result.flowchart!.edges.find((e) => e.target === from && e.source !== from);
-  for (let edge = incoming(); edge; edge = incoming()) {
-    const { entityId, source, label, seg } = edge;
-    scratch.dispatch({ type: "deleteEdge", edgeId: entityId });
-    scratch.dispatch({
-      type: "connect",
-      source,
-      target: to,
-      label: label ?? undefined,
-      line: seg.line,
-      arrowEnd: seg.arrowEnd,
-    });
-  }
 }
 
 function sequence({ participants, events }: SequenceGraph): Diagram {
@@ -182,62 +185,22 @@ function gantt({ tasks }: GanttGraph): Diagram {
 }
 
 export function diagramOf(result: ParseResult): Diagram | null {
-  const { flowchart, state, classGraph, er } = result;
-  if (flowchart)
-    return graph({
-      nodes: flowchart.nodes.map((n) => ({ id: n.entityId, name: n.id, label: n.label })),
-      links: flowchart.edges.map((e) => ({
-        id: e.entityId,
-        label: e.label ?? "",
-        source: `node:${e.source}`,
-        target: `node:${e.target}`,
-      })),
-      addNode: { type: "addNode", label: "New" },
-      connect: (source, target) => ({ type: "connect", source, target }),
-      retarget: retargetEdges,
-    });
-  if (state)
-    return graph({
-      nodes: state.states.map((s) => ({ id: s.entityId, name: s.id, label: s.label })),
-      links: state.transitions.map((t) => ({
-        id: t.entityId,
-        label: t.label ?? "",
-        source: `state:${t.source}`,
-        target: `state:${t.target}`,
-      })),
-      addNode: { type: "st.addState", label: "New" },
-      connect: (source, target) => ({ type: "st.connect", source, target }),
-      retarget: retargetSpans((r) => r.state!.transitions),
-    });
-  if (classGraph)
-    return graph({
-      nodes: classGraph.classes.map((c) => ({ id: c.entityId, name: c.id, label: c.label })),
-      links: classGraph.relations.map((r) => ({
-        id: r.entityId,
-        label: r.label ?? "",
-        source: `class:${r.source}`,
-        target: `class:${r.target}`,
-      })),
-      addNode: { type: "cl.addClass" },
-      connect: (source, target) => ({ type: "cl.connect", source, target }),
-      retarget: retargetSpans((r) => r.classGraph!.relations),
-    });
-  if (er)
-    return graph({
-      nodes: er.entities.map((e) => ({ id: e.entityId, name: e.id, label: e.label })),
-      links: er.relations.map((r) => ({
-        id: r.entityId,
-        label: r.label,
-        source: `entity:${r.source}`,
-        target: `entity:${r.target}`,
-      })),
-      addNode: { type: "er.addEntity" },
-      connect: (source, target) => ({ type: "er.connect", source, target }),
-      retarget: retargetSpans((r) => r.er!.relations),
-    });
-  if (result.sequence) return sequence(result.sequence);
-  if (result.gantt) return gantt(result.gantt);
-  return null;
+  const { flowchart, state, classGraph, er, sequence: messages, gantt: chart } = result;
+  if (flowchart) {
+    const add: EditorOp = { type: "addNode", label: "New" };
+    return graph("node", flowchart.nodes, flowchart.edges, add, "connect");
+  }
+  if (state) {
+    const add: EditorOp = { type: "st.addState", label: "New" };
+    return graph("state", state.states, state.transitions, add, "st.connect");
+  }
+  if (classGraph) {
+    const { classes, relations } = classGraph;
+    return graph("class", classes, relations, { type: "cl.addClass" }, "cl.connect");
+  }
+  if (er) return graph("entity", er.entities, er.relations, { type: "er.addEntity" }, "er.connect");
+  if (messages) return sequence(messages);
+  return chart ? gantt(chart) : null;
 }
 
 export function renamed(before: Diagram | null, after: Diagram | null, id: string) {
