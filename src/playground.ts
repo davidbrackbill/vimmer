@@ -16,9 +16,7 @@ export function mountPlayground(root: HTMLElement) {
   palette.textContent = editorThemeCss();
   document.head.append(palette);
 
-  const prefersLight = matchMedia("(prefers-color-scheme: light)");
-  const preferred = (): Skin => (prefersLight.matches ? "light" : "dark");
-  const skin = preferred();
+  const skin: Skin = "dark";
   root.dataset.skin = skin;
   const mounted = mountEditor(
     find("#source"),
@@ -117,15 +115,6 @@ export function mountPlayground(root: HTMLElement) {
     writeUrl();
     return location.href;
   });
-
-  prefersLight.addEventListener(
-    "change",
-    () => {
-      root.dataset.skin = preferred();
-      mounted.setSkin(preferred());
-    },
-    { signal },
-  );
 
   const samples = find<HTMLButtonElement>("#samples");
   const menu = find("#samples-menu");
