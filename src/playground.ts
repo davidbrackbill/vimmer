@@ -1,6 +1,6 @@
 import { mountEditor } from "./editor.ts";
 import { clampSplit, codeFromHash, nameFromHash, splitFromHash, toHash } from "./hash.ts";
-import { type PresetKey, PRESETS } from "./samples.ts";
+import { type PresetKey, PRESETS, TYPE_LABELS } from "./samples.ts";
 import { editorThemeCss, type Skin } from "./theme.ts";
 
 const URL_DELAY = 400;
@@ -42,6 +42,13 @@ export function mountPlayground(root: HTMLElement) {
     },
     { signal },
   );
+
+  const showType = () => {
+    const type = editor.result.typeInfo?.id as PresetKey;
+    find("#graph-type").textContent = TYPE_LABELS[type] ?? "Graphs";
+  };
+  editor.on("change", showType);
+  showType();
 
   const name = find<HTMLInputElement>("#name");
   name.value = nameFromHash(location.hash);
