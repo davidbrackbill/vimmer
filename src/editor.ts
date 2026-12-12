@@ -34,7 +34,7 @@ function center(element: Element) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-const ENTITY = /^(node|edge|participant|event|state|trans|class|rel|entity|erel|task):/;
+const ENTITY = /^(node|edge|participant|event):/;
 
 function above(a: Element, b: Element) {
   const first = a.getBoundingClientRect();

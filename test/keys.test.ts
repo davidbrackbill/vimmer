@@ -157,25 +157,22 @@ describe("editing", () => {
 
   test("unsupported diagram types are left alone", () => {
     expect(setup('pie\n  "a" : 1').press("o")).toBeNull();
+    expect(setup("stateDiagram-v2\n  A --> B").press("o")).toBeNull();
   });
 });
 
-describe.each([
-  ["state", PRESETS.state, "state:Editing", "state:Previewing"],
-  ["class", PRESETS.class, "class:Editor", "class:Diagram"],
-  ["er", PRESETS.er, "entity:DOC", "entity:EDGE"],
-  ["sequence", PRESETS.sequence, "participant:H", "participant:D"],
-])("%s diagrams", (_, code, root, other) => {
+describe("sequence diagrams", () => {
   const diagram = (editor: MermaidWysiwygEditor) => diagramOf(editor.result)!;
+  const code = PRESETS.sequence;
 
   test("the root is found and a motion with nothing selected picks it", () => {
     const { editor, press } = setup(code);
     press("j");
-    expect(editor.selection).toEqual([root]);
+    expect(editor.selection).toEqual(["participant:H"]);
   });
 
-  test("n adds a node as one undo step", () => {
-    const { editor, press } = setup(code, root);
+  test("n adds a participant as one undo step", () => {
+    const { editor, press } = setup(code, "participant:H");
     const count = diagram(editor).nodes.length;
     const added = press("n")!.edit!;
     expect(diagram(editor).nodes).toHaveLength(count + 1);
@@ -184,44 +181,20 @@ describe.each([
     expect(editor.code).toBe(code);
   });
 
-  test("c then Enter connects two nodes", () => {
-    const { editor, press } = setup(code, root);
+  test("c then Enter connects two participants", () => {
+    const { editor, press } = setup(code, "participant:H");
     press("c");
-    editor.setSelection([other]);
+    editor.setSelection(["participant:D"]);
     press("Enter");
     expect(diagram(editor).links).toContainEqual(
-      expect.objectContaining({ source: root, target: other }),
+      expect.objectContaining({ source: "participant:H", target: "participant:D" }),
     );
   });
 
-  test("d removes the selected node", () => {
-    const { editor, press } = setup(code, other);
+  test("d removes the selected participant", () => {
+    const { editor, press } = setup(code, "participant:D");
     press("d");
-    expect(diagram(editor).nodes.map((n) => n.id)).not.toContain(other);
-  });
-});
-
-describe.each([
-  ["state", PRESETS.state, "state:Previewing"],
-  ["class", PRESETS.class, "class:Diagram"],
-  ["er", PRESETS.er, "entity:NODE"],
-])("%s links", (_, code, node) => {
-  const ends = (editor: MermaidWysiwygEditor) => diagramOf(editor.result)!.links;
-
-  test("o adds a connected child", () => {
-    const { editor, press } = setup(code, node);
-    const target = press("o")!.edit!;
-    expect(ends(editor)).toContainEqual(expect.objectContaining({ source: node, target }));
-  });
-
-  test("I moves incoming links to a new node ahead of this one", () => {
-    const { editor, press } = setup(code, node);
-    const incoming = ends(editor).filter((l) => l.target === node).length;
-    const added = press("I")!.edit!;
-    expect(ends(editor).filter((l) => l.target === added)).toHaveLength(incoming);
-    expect(ends(editor).filter((l) => l.target === node)).toEqual([
-      expect.objectContaining({ source: added }),
-    ]);
+    expect(diagram(editor).nodes.map((n) => n.id)).not.toContain("participant:D");
   });
 });
 
@@ -253,34 +226,13 @@ describe("sequence messages", () => {
   });
 });
 
-describe("gantt tasks", () => {
-  const names = (editor: MermaidWysiwygEditor) =>
-    diagramOf(editor.result)!.nodes.map((n) => n.name);
-
-  test.each([
-    ["o", 1],
-    ["O", 0],
-  ])("%s adds a task beside the selected one", (key, index) => {
-    const { editor, press } = setup(PRESETS.gantt, "task:4");
-    const added = press(key)!.edit!;
-    expect(names(editor).indexOf("New task")).toBe(index);
-    expect(editor.selection).toEqual([added]);
-  });
-
-  test("d selects the task before, and c does nothing", () => {
-    const { editor, press } = setup(PRESETS.gantt, "task:5");
-    expect(press("c")).toBeNull();
-    press("d");
-    expect(editor.selection).toEqual(["task:4"]);
-  });
-});
-
 describe("renaming", () => {
-  test("a node whose id changes with its name is still found", () => {
-    const editor = new Editor({ code: PRESETS.class });
+  test("a participant whose id changes with its name is still found", () => {
+    const editor = new Editor({ code: "sequenceDiagram\n  Human->>Editor: hi" });
     const before = diagramOf(editor.result);
-    editor.dispatch({ type: "cl.renameClass", id: "Editor", name: "Pane" });
-    expect(renamed(before, diagramOf(editor.result), "class:Editor")).toBe("class:Pane");
+    editor.dispatch({ type: "seq.renameParticipant", id: "Editor", name: "Pane" });
+    const after = diagramOf(editor.result);
+    expect(renamed(before, after, "participant:Editor")).toBe("participant:Pane");
   });
 });
 
