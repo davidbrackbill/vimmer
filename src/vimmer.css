@@ -341,12 +341,6 @@ body:has(.visimer-playground[data-skin="light"]) {
   border-color: var(--pg-border);
 }
 
-.pg-label {
-  font-size: 11.5px;
-  color: var(--demo-hint);
-  font-weight: 500;
-}
-
 .pg-controls {
   display: flex;
   align-items: center;
@@ -362,13 +356,6 @@ body:has(.visimer-playground[data-skin="light"]) {
 #samples,
 .pg-share-btn {
   height: 28px;
-}
-
-.visimer-playground-menu .pg-menu-title {
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  padding: 5px 9px 4px;
 }
 
 .pg-logo {

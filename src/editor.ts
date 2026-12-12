@@ -34,7 +34,7 @@ function center(element: Element) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-const ENTITY = /^(node|edge|participant|event|state|trans|class|rel|entity|erel|task):/;
+const ENTITY = /^(node|edge|participant|event):/;
 
 function above(a: Element, b: Element) {
   const first = a.getBoundingClientRect();
@@ -115,6 +115,7 @@ export function mountEditor(
   const menu = createMenu(canvas);
   const search = createSearch(searchBar, canvas, editor, view, () => locate(canvas));
   let pending: Press | undefined;
+  let typed = "";
 
   function markSource() {
     for (const g of canvas.querySelectorAll("[data-mw-entity]"))
@@ -130,8 +131,16 @@ export function mountEditor(
     markSource();
     const press = pending;
     pending = undefined;
-    if (ok && press) insert(press, view);
+    if (ok && press) {
+      insert(press, view);
+      if (typed) document.execCommand("insertText", false, typed);
+    }
+    typed = "";
   });
+
+  function redraw(before: string) {
+    if (editor.code !== before) void view.render();
+  }
 
   function chooseFromMenu(key: string) {
     const index = diagram?.links.findIndex((l) => l.id === editor.selection[0]) ?? -1;
@@ -159,6 +168,7 @@ export function mountEditor(
     if (pending) {
       e.preventDefault();
       e.stopImmediatePropagation();
+      if (e.key.length === 1 && !e.ctrlKey) typed += e.key;
       return;
     }
     if (e.key === "Tab" || e.key === "Shift") return;
@@ -166,7 +176,9 @@ export function mountEditor(
     if (inMenu || (e.key === "v" && menu.open())) {
       e.preventDefault();
       e.stopImmediatePropagation();
+      const before = editor.code;
       if (inMenu) chooseFromMenu(e.key);
+      redraw(before);
       return;
     }
     if (e.key === "/" && diagram) {
@@ -181,9 +193,9 @@ export function mountEditor(
     e.preventDefault();
     e.stopImmediatePropagation();
     markSource();
-    if (!press.edit) return;
-    if (editor.code === before) insert(press, view);
-    else pending = press;
+    if (press.edit && editor.code === before) insert(press, view);
+    else pending = press.edit ? press : undefined;
+    redraw(before);
   }
   canvas.addEventListener("keydown", onCanvasKey, true);
   const listeners = new AbortController();

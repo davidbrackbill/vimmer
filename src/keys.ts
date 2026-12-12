@@ -57,7 +57,7 @@ export function createKeymap(editor: MermaidWysiwygEditor, locate: () => Target[
 
     if (key === "Enter") {
       if (source && node) {
-        if (node !== source) editor.dispatch(diagram.connect!(source, node));
+        if (node !== source) editor.dispatch(diagram.connect(source, node));
         source = undefined;
         editor.setSelection([node], "canvas");
       }
@@ -78,7 +78,7 @@ export function createKeymap(editor: MermaidWysiwygEditor, locate: () => Target[
       return {};
     }
 
-    if (key === "c" && node && diagram.connect) {
+    if (key === "c" && node) {
       source = node;
       return {};
     }

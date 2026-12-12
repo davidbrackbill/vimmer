@@ -35,7 +35,6 @@ and returns to normal mode on that node or link.
 | `d`                        | delete and select the parent              |
 | `u`, ctrl+r                | undo, redo                                |
 
-The keys work in flowchart, state, class, ER, sequence and Gantt diagrams. In a
-sequence diagram, `n` adds a participant, `o` replies after the selected message
-and `O` or `I` adds one before it. In a Gantt chart, `o` adds the next task, `O`
-or `I` the one before, and there is nothing to connect.
+The keys work in flowchart and sequence diagrams. In a sequence diagram, `n`
+adds a participant, `o` replies after the selected message and `O` or `I` adds
+one before it. Other Mermaid diagrams still draw, without these keys.
