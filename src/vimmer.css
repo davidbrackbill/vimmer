@@ -50,9 +50,9 @@ a:active {
   --visimer-mark: var(--demo-action);
   background: var(--paper);
   color: var(--demo-text);
-  display: flex;
-  flex-direction: column;
-  height: 100svh;
+  --corner: 12px;
+  --control-height: 34px;
+  height: 100dvh;
   --pg-border: color-mix(in srgb, var(--base01) 80%, var(--base03));
   --demo-pane: var(--base01);
   --demo-text: var(--base06);
@@ -135,11 +135,11 @@ a:active {
   background: var(--demo-control-bg);
 }
 .visimer-playground-menu {
-  inset: 50px 14px auto auto;
-  top: anchor(bottom);
-  right: anchor(right);
-  margin: 6px 0 0;
+  position: fixed;
+  inset: calc(var(--corner) + var(--control-height) + 6px) var(--corner) auto auto;
+  margin: 0;
   min-width: 170px;
+  box-shadow: 0 6px 24px #0004;
   padding: 5px;
 }
 .visimer-playground-menu:popover-open {
@@ -151,25 +151,24 @@ a:active {
   text-align: left;
   font-size: 13px;
 }
-#samples:has(+ :popover-open) {
-  border-color: var(--demo-action);
-}
-
-.pg-toolbar {
+.pg-title,
+.pg-controls {
+  position: absolute;
+  top: var(--corner);
+  z-index: 30;
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--pg-border);
+  height: var(--control-height);
+  border-radius: 9px;
+  box-shadow: 0 2px 10px #0003;
 }
-
 .pg-title {
-  display: flex;
-  align-items: center;
+  left: var(--corner);
   gap: 8px;
+  padding: 0 11px 0 7px;
+  background: var(--demo-control-bg);
+  border: 1px solid var(--pg-border);
 }
-
 .pg-brand {
   margin: 0;
   font-weight: 600;
@@ -177,38 +176,24 @@ a:active {
   font-size: 15.5px;
 }
 
-.pg-name {
-  field-sizing: content;
-  min-width: 12ch;
-  max-width: 40ch;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--demo-text);
-  font:
-    500 12.5px "JetBrains Mono",
-    monospace;
-  padding: 4px 8px;
-}
-
-.pg-name:hover,
-.pg-name:focus {
-  border-color: var(--pg-border);
-}
-
 .pg-controls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-left: auto;
+  right: var(--corner);
 }
-
-#samples,
-.pg-share-btn {
-  height: 28px;
+#share {
+  height: 100%;
+  border-radius: 9px 0 0 9px;
 }
-
+#samples {
+  height: 100%;
+  width: var(--control-height);
+  padding: 0;
+  font-size: 15px;
+  border-radius: 0 9px 9px 0;
+  border-left-color: #0003;
+}
+#samples:has(+ :popover-open) {
+  background: var(--demo-selected-press);
+}
 .pg-logo {
   display: grid;
   place-items: center;
@@ -227,8 +212,7 @@ a:active {
   container-type: inline-size;
   background: var(--demo-pane);
   position: relative;
-  flex: 1;
-  min-height: 0;
+  height: 100%;
 }
 
 .pg-keys {
@@ -287,7 +271,7 @@ a:active {
 }
 
 .visimer-site .site-demo-canvas .mw-popover {
-  top: 10px !important;
+  top: 64px !important;
   left: 10px !important;
   transform: none;
 }
@@ -300,25 +284,12 @@ a:active {
 }
 
 @media (min-width: 721px) {
-  .pg-toolbar {
-    min-height: 60px;
-  }
-  .pg-title {
-    flex: 1;
-    min-width: 0;
-    margin-right: 340px;
-  }
-  .pg-name {
-    flex: 1;
-    min-width: 0;
-    max-width: none;
-  }
   .visimer-site .site-demo-canvas .mw-popover {
     position: fixed;
     z-index: 26;
-    top: 30px !important;
+    top: 29px !important;
     left: auto !important;
-    right: 235px;
+    right: 158px;
     transform: translateY(-50%);
   }
 }
@@ -505,14 +476,6 @@ a:active {
   font-size: 13px;
 }
 @media (max-width: 720px) {
-  .pg-name {
-    display: none;
-  }
-  .pg-toolbar {
-    flex-wrap: nowrap;
-    gap: 8px;
-    padding: 6px clamp(6px, 3vw, 14px);
-  }
   .pg-logo svg {
     width: 20px;
     height: 20px;
@@ -536,21 +499,8 @@ a:active {
   .visimer-site .site-demo-canvas .mw-popover {
     zoom: 0.84;
   }
-  .pg-controls {
-    flex-wrap: nowrap;
-    gap: 8px;
-    white-space: nowrap;
-  }
-  .pg-share-btn {
-    order: -1;
-  }
   #samples-menu button {
     min-height: 42px;
-  }
-}
-@media (max-width: 360px) {
-  .pg-controls .demo-control {
-    padding-inline: 6px;
   }
 }
 @container (max-width: 340px) {

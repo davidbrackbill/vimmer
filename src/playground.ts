@@ -2,7 +2,7 @@ import { toggleDirection } from "./diagrams.ts";
 import { mountEditor } from "./editor.ts";
 import { codeFromHash, nameFromHash, toHash } from "./hash.ts";
 import { importMermaid } from "./paste.ts";
-import { type PresetKey, PRESETS, TYPE_LABELS } from "./samples.ts";
+import { type PresetKey, PRESETS } from "./samples.ts";
 import { editorThemeCss } from "./theme.ts";
 
 const URL_DELAY = 400;
@@ -85,16 +85,7 @@ export function mountPlayground(root: HTMLElement) {
     focusCanvas();
   });
   const syncDiagram = () => {
-    const graph = editor.result.flowchart;
-    direction.hidden = !graph;
-    if (graph) {
-      const current = graph.direction ?? "TD";
-      const horizontal = current === "LR" || current === "RL";
-      direction.setAttribute(
-        "aria-label",
-        horizontal ? "Switch to top-down layout" : "Switch to left-to-right layout",
-      );
-    }
+    direction.hidden = !editor.result.flowchart;
     const sequence = Boolean(editor.result.sequence);
     find("#new-entity").textContent = sequence ? "add a participant" : "add an unconnected node";
     find("#append-entity").textContent = sequence ? "add a message or reply" : "add a child";
@@ -107,32 +98,24 @@ export function mountPlayground(root: HTMLElement) {
     find("#connect-entities").textContent = sequence
       ? "send a message between selected participants"
       : "connect first selected node to active node";
-    const type = editor.result.typeInfo?.id as PresetKey;
     find("#mermaid-preview").textContent = editor.code;
-    find("#graph-type").textContent = TYPE_LABELS[type] ?? "Graphs";
   };
   editor.on("change", syncDiagram);
   syncDiagram();
 
-  const name = find<HTMLInputElement>("#name");
-  name.value = nameFromHash(location.hash);
-  const writeUrl = () => history.replaceState(null, "", toHash(editor.code, name.value));
+  const writeUrl = () =>
+    history.replaceState(null, "", toHash(editor.code, nameFromHash(location.hash)));
   let timer: ReturnType<typeof setTimeout> | undefined;
   const queueUrl = () => {
     clearTimeout(timer);
     timer = setTimeout(writeUrl, URL_DELAY);
   };
   editor.on("change", queueUrl);
-  on(name, "input", queueUrl);
-  on(name, "keydown", (e) => {
-    if (e.key === "Enter" || e.key === "Escape") focusCanvas();
-  });
   addEventListener(
     "hashchange",
     () => {
       const incoming = codeFromHash(location.hash);
       if (incoming === null) return;
-      name.value = nameFromHash(location.hash);
       editor.setCode(incoming, "api");
     },
     { signal },

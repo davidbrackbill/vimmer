@@ -17,75 +17,71 @@
   </head>
   <body>
     <div id="app" class="visimer-site visimer-editor">
-      <header class="pg-toolbar">
-        <div class="pg-title">
+      <header class="pg-title">
+        <a
+          class="pg-logo"
+          href="https://visimer.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Visimer (opens in a new tab)"
+          aria-label="Visimer (opens in a new tab)"
+        >
+          <svg viewBox="0 0 64 64" width="24" height="24" fill="none" aria-hidden="true">
+            <path d="M10 32h10" stroke="var(--visimer-mark)" stroke-width="5" />
+            <circle cx="7.5" cy="32" r="5" fill="var(--visimer-mark)" />
+            <rect
+              x="20"
+              y="13"
+              width="39.5"
+              height="38"
+              rx="8"
+              stroke="var(--visimer-mark)"
+              stroke-width="5"
+            />
+            <path
+              d="m28 28 5.7 8.5 5.7-8.5m9.6-3v14"
+              stroke="currentColor"
+              stroke-width="4.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </a>
+        <h1 class="pg-brand">
           <a
-            class="pg-logo"
-            href="https://visimer.com"
+            href="https://github.com/davidbrackbill/vimmer"
             target="_blank"
             rel="noopener noreferrer"
-            title="Visimer (opens in a new tab)"
-            aria-label="Visimer (opens in a new tab)"
+            title="vimmer on GitHub (opens in a new tab)"
           >
-            <svg viewBox="0 0 64 64" width="24" height="24" fill="none" aria-hidden="true">
-              <path d="M10 32h10" stroke="var(--visimer-mark)" stroke-width="5" />
-              <circle cx="7.5" cy="32" r="5" fill="var(--visimer-mark)" />
-              <rect
-                x="20"
-                y="13"
-                width="39.5"
-                height="38"
-                rx="8"
-                stroke="var(--visimer-mark)"
-                stroke-width="5"
-              />
-              <path
-                d="m28 28 5.7 8.5 5.7-8.5m9.6-3v14"
-                stroke="currentColor"
-                stroke-width="4.6"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
+            vimmer
           </a>
-          <h1 class="pg-brand">
-            <a
-              href="https://github.com/davidbrackbill/vimmer"
-              target="_blank"
-              rel="noopener noreferrer"
-              title="vimmer on GitHub (opens in a new tab)"
-            >
-              vimmer
-            </a>
-          </h1>
-          <input
-            class="pg-name"
-            id="name"
-            aria-label="Diagram name"
-            placeholder="Built on top of visimer with love.mmd"
-            autocomplete="off"
-            spellcheck="false"
-          />
-        </div>
-        <div class="pg-controls">
-          <button type="button" class="demo-control" id="samples" popovertarget="samples-menu">
-            <span id="graph-type">Graphs</span> ▾
-          </button>
-          <div
-            id="samples-menu"
-            role="group"
-            aria-label="Graphs"
-            class="visimer-playground-menu"
-            popover
-          >
-            <button type="button" class="demo-control" data-sample="flowchart">Flowchart</button>
-            <button type="button" class="demo-control" data-sample="sequence">Sequence</button>
-          </div>
-          <button type="button" class="pg-share-btn demo-control demo-control-primary" id="share">
-            <span class="pg-idle">↗ Share</span><span class="pg-done">Link copied</span>
-          </button>
-        </div>
+        </h1>
       </header>
+      <div class="pg-controls">
+        <button type="button" class="demo-control demo-control-primary" id="share">
+          <span class="pg-idle">↗ Share</span><span class="pg-done">Link copied</span>
+        </button>
+        <button
+          type="button"
+          class="demo-control demo-control-primary"
+          id="samples"
+          aria-label="Choose a sample diagram"
+          popovertarget="samples-menu"
+        >
+          ▾
+        </button>
+        <div
+          id="samples-menu"
+          role="group"
+          aria-label="Sample diagrams"
+          class="visimer-playground-menu"
+          popover
+        >
+          <button type="button" class="demo-control" data-sample="flowchart">Flowchart</button>
+          <button type="button" class="demo-control" data-sample="sequence">Sequence</button>
+        </div>
+      </div>
       <template id="canvas-controls">
         <button
           type="button"
@@ -122,7 +118,13 @@
             />
           </svg>
         </button>
-        <button type="button" class="mw-zoom-btn" id="direction" hidden>
+        <button
+          type="button"
+          class="mw-zoom-btn"
+          id="direction"
+          aria-label="Switch orientation"
+          hidden
+        >
           <svg
             viewBox="0 0 24 24"
             fill="none"
