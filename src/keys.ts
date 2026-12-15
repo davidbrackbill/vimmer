@@ -6,13 +6,14 @@ import { type Motion, nearest, type Target } from "./spatial.ts";
 export interface Press {
   edit?: string;
   caret?: "start" | "end";
+  zoom?: "in" | "out" | "fit";
 }
 
 const PLACES: Record<string, Place> = {
-  "+": "alone",
   o: "child",
+  O: "alone",
   A: "child",
-  O: "sibling",
+  s: "sibling",
   I: "before",
 };
 
@@ -85,6 +86,8 @@ export function createKeymap(editor: Editor, locate: () => Target[]) {
       return {};
     }
     if (secondG && key !== "g") return {};
+    if (key === "z") return { zoom: "fit" };
+    if (key === "+" || key === "-") return { zoom: key === "+" ? "in" : "out" };
     if (isMotion(key) || ["g", "G", "w", "b"].includes(key)) {
       const next = step(diagram, locate, selected, key);
       return next ? jump(next) : {};

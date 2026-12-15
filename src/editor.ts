@@ -9,6 +9,8 @@ import { createSearch } from "./search-box.ts";
 import { themeConfig } from "./theme.ts";
 import { createWhichKey } from "./which-key.ts";
 
+const ZOOM_STEP = 1.25;
+
 function lazyMermaid() {
   let config: MermaidConfig;
   const load = async () => {
@@ -156,6 +158,8 @@ export function mountEditor(
     if (!press) return;
     take(e);
     markSelection();
+    if (press.zoom === "fit") view.fitView();
+    else if (press.zoom) view.zoomBy(press.zoom === "in" ? ZOOM_STEP : 1 / ZOOM_STEP);
     if (press.edit && editor.code === before) view.editLabel(press);
     else pending = press.edit ? press : undefined;
     redraw(before);

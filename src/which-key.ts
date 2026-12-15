@@ -6,7 +6,6 @@ const KEYS: Record<string, string> = {
   Esc: "Escape",
   "↓": "ArrowDown",
   "↑": "ArrowUp",
-  gg: "g",
   "^r": "r",
 };
 

@@ -8,6 +8,7 @@ import { createTransfer } from "./transfer.ts";
 const URL_DELAY = 400;
 const COPIED_DELAY = 1400;
 const KEYS_SETTING = "vimmer-keys";
+const SHORTCUTS: Record<string, string> = { "Zoom out": "-", "Zoom in": "+", "Fit diagram": "z" };
 
 function savedKeys() {
   try {
@@ -39,6 +40,7 @@ export function mountPlayground(root: HTMLElement) {
   controls.append(help);
   for (const button of controls.querySelectorAll<HTMLButtonElement>("button[title]")) {
     button.setAttribute("aria-label", button.title);
+    button.setAttribute("aria-keyshortcuts", SHORTCUTS[button.title] ?? "");
     button.removeAttribute("title");
   }
   for (const type of ["pointerdown", "click", "wheel"] as const) {

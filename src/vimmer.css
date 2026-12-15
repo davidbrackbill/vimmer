@@ -509,20 +509,35 @@ main {
 #canvas .mw-zoom-btn:not(#copy) {
   position: relative;
 }
-#canvas .mw-zoom-btn:not(#copy):is(:hover, :focus-visible)::after {
-  content: attr(aria-label);
-  pointer-events: none;
-  position: absolute;
-  bottom: calc(100% + 8px);
-  right: 0;
-  width: max-content;
-  padding: 6px 9px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--base00);
-  color: var(--base05);
-  box-shadow: 0 4px 12px #0004;
-  font: 500 12px/1.4 var(--sans);
+#canvas .mw-zoom-btn:not(#copy):is(:hover, :focus-visible) {
+  &::before,
+  &::after {
+    pointer-events: none;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    right: 0;
+    width: max-content;
+    padding: 6px 9px;
+    border: 1px solid transparent;
+    font: 500 12px/1.4 var(--sans);
+  }
+  &::after {
+    content: attr(aria-label);
+    border-color: var(--border);
+    border-radius: 7px;
+    background: var(--base00);
+    color: var(--base05);
+    box-shadow: 0 4px 12px #0004;
+  }
+  &[aria-keyshortcuts]::after {
+    padding-right: 25px;
+  }
+  &[aria-keyshortcuts]::before {
+    content: attr(aria-keyshortcuts);
+    z-index: 1;
+    color: var(--base0b);
+    font-family: var(--mono);
+  }
 }
 #canvas :is(#paste, #direction)::after {
   left: 0;

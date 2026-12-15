@@ -68,15 +68,14 @@ export function hintsFor(
   const add: Group = flow
     ? {
         "o A": node && "add a child",
-        O: node && diagram.back(selected) && "add a sibling",
+        s: node && diagram.back(selected) && "add a sibling",
         I: node && "insert a node before",
-        "+": "add node",
+        O: "add node",
       }
     : {
-        "o A": link && "reply",
-        "O I": link && "add a message before",
-        "o A O": node && "send a message",
-        "+": "add participant",
+        "o A": link ? "reply" : node && "send a message",
+        I: link && "add a message before",
+        O: "add participant",
       };
   const edit: Group = {
     "i a": (node || link) && "edit label",

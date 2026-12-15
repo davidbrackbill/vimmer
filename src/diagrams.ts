@@ -139,6 +139,7 @@ function sequence({ participants, events }: SequenceGraph): Diagram {
     },
     connect: message,
     add(scratch, place, selected) {
+      if (place === "sibling") return;
       if (place === "alone" || !selected) return created(scratch, { type: "seq.addParticipant" });
       const link = linkById.get(selected);
       if (!link) {
@@ -146,7 +147,7 @@ function sequence({ participants, events }: SequenceGraph): Diagram {
         return created(scratch, message(selected, neighbor(selected)));
       }
       const { source, target, lineIndex } = link;
-      if (place === "before" || place === "sibling") {
+      if (place === "before") {
         return insertBefore(scratch, lineIndex, `${nameOf(source)}->>${nameOf(target)}: message`);
       }
       const reply = source === target ? neighbor(target) : source;

@@ -79,6 +79,15 @@ describe("motions", () => {
   });
 });
 
+describe("zooming", () => {
+  test("- and + zoom and z fits, leaving the diagram alone", () => {
+    const { editor, press } = setup(TREE, "node:B");
+    expect([..."-+z"].map(press)).toEqual([{ zoom: "out" }, { zoom: "in" }, { zoom: "fit" }]);
+    expect(editor.code).toBe(TREE);
+    expect(editor.selection).toEqual(["node:B"]);
+  });
+});
+
 describe("adding nodes", () => {
   test("A appends a child to the selected node", () => {
     const { editor, press } = setup(TREE, "node:D");
@@ -115,16 +124,16 @@ describe("adding nodes", () => {
     expect(edges(editor)).toContain("B>E");
   });
 
-  test.each(["node:B", "edge:A->B#0", undefined])("+ adds an unconnected node from %s", (from) => {
+  test.each(["node:B", "edge:A->B#0", undefined])("O adds an unconnected node from %s", (from) => {
     const { editor, press } = setup(TREE, from);
-    expect(press("+")).toEqual({ edit: "node:E" });
+    expect(press("O")).toEqual({ edit: "node:E" });
     expect(editor.selection).toEqual(["node:E"]);
     expect(edges(editor)).toEqual(["A>B", "A>C", "B>D"]);
   });
 
-  test("O adds a sibling under the same parent", () => {
+  test("s adds a sibling under the same parent", () => {
     const { editor, press } = setup(TREE, "node:B");
-    press("O");
+    press("s");
     expect(edges(editor)).toContain("A>E");
   });
 
@@ -192,10 +201,10 @@ describe("sequence diagrams", () => {
     expect(editor.selection).toEqual(["participant:H"]);
   });
 
-  test("+ adds a participant as one undo step", () => {
+  test("O adds a participant as one undo step", () => {
     const { editor, press } = setup(code, "participant:H");
     const count = diagram(editor).nodes.length;
-    const added = press("+")!.edit!;
+    const added = press("O")!.edit!;
     expect(diagram(editor).nodes).toHaveLength(count + 1);
     expect(editor.selection).toEqual([added]);
     press("u");
@@ -243,7 +252,8 @@ describe("sequence messages", () => {
 
   test.each([
     ["o", ["H>E", "E>D", "D>E", "D>E", "E>H"]],
-    ["O", ["H>E", "E>D", "E>D", "D>E", "E>H"]],
+    ["A", ["H>E", "E>D", "D>E", "D>E", "E>H"]],
+    ["I", ["H>E", "E>D", "E>D", "D>E", "E>H"]],
   ])("%s on a message adds one beside it and selects it", (key, expected) => {
     const { editor, press } = setup(PRESETS.sequence, "event:5");
     const added = press(key)!.edit!;
@@ -384,7 +394,7 @@ describe("key hints", () => {
         if (key === "/") continue;
         const state = start();
         const before = snapshot(state);
-        const presses = { gg: ["g", "g"], "^r": ["ctrl+r"], Esc: ["Escape"] }[key] ?? [key];
+        const presses = { "^r": ["ctrl+r"], Esc: ["Escape"] }[key] ?? [key];
         const results = presses.map((press) => state.press(press));
         expect(results, `${key}: ${action}`).not.toContain(null);
         if (!changes.some(([other]) => other === keys)) continue;
@@ -397,7 +407,7 @@ describe("key hints", () => {
   test("hints follow the selection and mode", () => {
     const { keys, press } = setup(TREE, "node:A");
     const actions = () => Object.assign({}, ...keys.hints().groups);
-    expect(actions().O).toBeFalsy();
+    expect(actions().s).toBeFalsy();
     expect(actions().u).toBeFalsy();
     press("j");
     expect(keys.hints().title).toBe("Link");
