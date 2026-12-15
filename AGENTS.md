@@ -44,3 +44,5 @@ doesn't.
   commits.
 - The view redraws after a debounce, so a new node's label editor opens on the
   next `render` event.
+- WebKit can collect `document.fonts` along with its listeners. `editor.ts` holds
+  a reference until teardown so the canvas redraws when Inter loads.

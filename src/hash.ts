@@ -1,15 +1,10 @@
 export function encodeCode(code: string): string {
-  const bytes = new TextEncoder().encode(code);
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  return new TextEncoder().encode(code).toBase64({ alphabet: "base64url", omitPadding: true });
 }
 
 export function decodeCode(encoded: string): string | null {
   try {
-    const b64 = encoded.replaceAll("-", "+").replaceAll("_", "/");
-    const bin = atob(b64);
-    return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+    return new TextDecoder().decode(Uint8Array.fromBase64(encoded, { alphabet: "base64url" }));
   } catch {
     return null;
   }

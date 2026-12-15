@@ -83,7 +83,7 @@ export function mountEditor(
     mermaid: lazyMermaid(),
     panZoom: true,
     debounceMs: 80,
-    accentColor: "var(--demo-action)",
+    accentColor: "var(--base0b)",
     mermaidConfig: themeConfig(),
   });
 
@@ -237,12 +237,20 @@ export function mountEditor(
   addEventListener("keydown", ignoreHover(true), options);
   addEventListener("pointermove", ignoreHover(false), options);
   addEventListener("pointerdown", ignoreHover(false), options);
+  const { fonts } = document;
   function onFontsLoaded(event: FontFaceSetLoadEvent) {
     if (event.fontfaces.some((face) => face.family === "Inter")) view.setMermaidConfig({});
   }
-  document.fonts.addEventListener("loadingdone", onFontsLoaded, { signal });
+  fonts.addEventListener("loadingdone", onFontsLoaded);
   canvas.focus({ preventScroll: true });
 
-  signal.addEventListener("abort", () => view.destroy(), { once: true });
+  signal.addEventListener(
+    "abort",
+    () => {
+      fonts.removeEventListener("loadingdone", onFontsLoaded);
+      view.destroy();
+    },
+    { once: true },
+  );
   return editor;
 }

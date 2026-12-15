@@ -1,4 +1,4 @@
-export const PRESETS: Record<PresetKey, string> = {
+export const PRESETS = {
   flowchart: `flowchart TD
     A[Write a doc] --> B{Needs a diagram?}
     B -->|Yes| C[Click a node to edit]
@@ -14,11 +14,4 @@ export const PRESETS: Record<PresetKey, string> = {
     E-->>H: Source in sync`,
 };
 
-export const TYPE_LABELS = {
-  flowchart: "Flowchart",
-  sequence: "Sequence",
-} as const;
-
-export type PresetKey = keyof typeof TYPE_LABELS;
-
-export const PRESET_KEYS = Object.keys(TYPE_LABELS) as PresetKey[];
+export type PresetKey = keyof typeof PRESETS;

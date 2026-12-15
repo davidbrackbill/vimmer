@@ -60,12 +60,6 @@ export function themeConfig() {
       noteBkgColor: dark.base02,
       noteBorderColor: dark.base0A,
       noteTextColor: dark.base06,
-      taskTextColor: dark.base05,
-      taskTextOutsideColor: dark.base05,
-      taskTextLightColor: dark.base05,
-      taskBkgColor: dark.base02,
-      taskBorderColor: dark.base04,
-      gridColor: dark.base03,
     },
   };
 }
