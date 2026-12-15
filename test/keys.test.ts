@@ -218,6 +218,25 @@ describe("sequence diagrams", () => {
   });
 });
 
+describe("participant types", () => {
+  test.each([
+    ["participant D as Diagram", 'participant D@{ "type" : "database" } as Diagram', "Diagram"],
+    ["participant D", 'participant D@{ "type" : "database" }', "D"],
+  ])("%s takes a type in the order Mermaid reads", (before, after, label) => {
+    const code = `sequenceDiagram\n  ${before}\n  D->>D: hi`;
+    const editor = new Editor({ code });
+    editor.dispatch({ type: "seq.setParticipantType", id: "D", ptype: "database" }, "canvas");
+    expect(editor.source).toBe(code.replace(before, after));
+    const reopened = new Editor({ code: editor.source });
+    expect(reopened.source).toBe(editor.source);
+    expect(reopened.result.sequence!.participants).toEqual([
+      expect.objectContaining({ id: "D", label, ptype: "database" }),
+    ]);
+    editor.undo();
+    expect(editor.source).toBe(code);
+  });
+});
+
 describe("sequence messages", () => {
   const messages = (editor: MermaidWysiwygEditor) =>
     diagramOf(editor.result)!.links.map((l) => `${l.source.slice(12)}>${l.target.slice(12)}`);

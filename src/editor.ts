@@ -1,6 +1,6 @@
 import { MermaidCanvasView } from "@visimer/dom";
 import type { MermaidConfig } from "mermaid";
-import { Editor } from "./document.ts";
+import { Editor, toMermaid } from "./document.ts";
 import { createSearch, type Viewport } from "./find.ts";
 import { createKeymap, type Press } from "./keys.ts";
 import { createMenu } from "./popover.ts";
@@ -16,8 +16,8 @@ function lazyMermaid() {
   };
   return {
     initialize: (next: MermaidConfig) => void (config = next),
-    render: async (id: string, code: string) => (await load()).render(id, code),
-    parse: async (code: string) => (await load()).parse(code),
+    render: async (id: string, code: string) => (await load()).render(id, toMermaid(code)),
+    parse: async (code: string) => (await load()).parse(toMermaid(code)),
   };
 }
 

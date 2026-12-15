@@ -98,13 +98,13 @@ export function mountPlayground(root: HTMLElement) {
     find("#connect-entities").textContent = sequence
       ? "send a message between selected participants"
       : "connect first selected node to active node";
-    find("#mermaid-preview").textContent = editor.code;
+    find("#mermaid-preview").textContent = editor.source;
   };
   editor.on("change", syncDiagram);
   syncDiagram();
 
   const writeUrl = () =>
-    history.replaceState(null, "", toHash(editor.code, nameFromHash(location.hash)));
+    history.replaceState(null, "", toHash(editor.source, nameFromHash(location.hash)));
   let timer: ReturnType<typeof setTimeout> | undefined;
   const queueUrl = () => {
     clearTimeout(timer);
@@ -135,7 +135,7 @@ export function mountPlayground(root: HTMLElement) {
       setTimeout(() => button.removeAttribute("data-copied"), COPIED_DELAY);
     });
   }
-  copies("#copy", () => editor.code);
+  copies("#copy", () => editor.source);
   copies("#share", () => {
     writeUrl();
     return location.href;

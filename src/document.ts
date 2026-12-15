@@ -1,6 +1,14 @@
 import { diagramOf, reconnect, renamed, type Place } from "./diagrams.ts";
 import { type EditorOptions, type FlowEdge, MermaidWysiwygEditor } from "@visimer/core";
 
+const MERMAID_TYPED =
+  /^([ \t]*(?:participant|actor)[ \t]+[^@\r\n]+?)[ \t]*(@\{[^}\r\n]*\})([ \t]+as[ \t]+.*)$/gm;
+const VISIMER_TYPED =
+  /^([ \t]*(?:participant|actor)[ \t]+.+?)([ \t]+as[ \t]+.+?)[ \t]*(@\{[^}\r\n]*\})[ \t]*$/gm;
+
+export const toVisimer = (code: string) => code.replace(MERMAID_TYPED, "$1$3$2");
+export const toMermaid = (code: string) => code.replace(VISIMER_TYPED, "$1$3$2");
+
 function splice(edges: FlowEdge[], removed: Set<string>, scratch: MermaidWysiwygEditor) {
   const outgoing = Map.groupBy(edges, (edge) => edge.source);
 
@@ -32,7 +40,7 @@ export class Editor extends MermaidWysiwygEditor {
   diagram = diagramOf(this.result);
 
   constructor(options: EditorOptions = {}) {
-    super(options);
+    super({ ...options, code: options.code && toVisimer(options.code) });
     let held: string | undefined;
     this.on("selectionChange", ({ entityIds }) => (held = entityIds[0]));
     this.on("change", ({ result }) => {
@@ -41,6 +49,14 @@ export class Editor extends MermaidWysiwygEditor {
       const moved = held && renamed(previous, this.diagram, held);
       if (moved) this.setSelection([moved], "canvas");
     });
+  }
+
+  get source() {
+    return toMermaid(this.code);
+  }
+
+  override setCode(...[code, origin]: Parameters<MermaidWysiwygEditor["setCode"]>) {
+    super.setCode(toVisimer(code), origin);
   }
 
   add(place: Place, selected?: string) {
