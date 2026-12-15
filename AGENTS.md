@@ -27,7 +27,7 @@ doesn't.
 - `src/vimmer.css` defines the colours. `src/theme.ts` passes them to Mermaid
   when the page loads, so reload after changing one.
 - The theme, samples, share format and logo derive from Visimer's playground.
-  See `src/visimer.LICENSE` and [the canvas assessment](docs/canvas.md).
+  See `src/visimer.LICENSE`.
 - `bun run web` serves the editor with Bun's dev server and hot reload.
 - Visimer is a published dependency, not a fork.
 
