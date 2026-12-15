@@ -17,20 +17,16 @@ const PLACES: Record<string, Place> = {
 
 const isMotion = (key: string): key is Motion => ["h", "j", "k", "l"].includes(key);
 
-function step(diagram: Diagram, targets: Target[], from: string | undefined, key: string) {
+function step(diagram: Diagram, locate: () => Target[], from: string | undefined, key: string) {
+  if (key === "g") return diagram.nodes[0]?.id;
+  if (key === "G") return diagram.nodes.at(-1)?.id;
   if (!from) return diagram.root;
-  if (isMotion(key)) return nearest(targets, from, key);
+  if (isMotion(key)) return nearest(locate(), from, key);
+  const node = diagram.nodeById.get(from);
+  if (node) return diagram.nodes[node.index + (key === "w" ? 1 : -1)]?.id;
   const link = diagram.links.find((l) => l.id === from);
   if (link) return key === "w" ? link.target : link.source;
-  const index = diagram.nodes.findIndex((n) => n.id === from);
-  return diagram.nodes[index + (key === "w" ? 1 : -1)]?.id;
-}
-
-function advance(path: string[], next: string, visual: boolean) {
-  const index = path.indexOf(next);
-  if (!visual) path.length = 0;
-  else if (index >= 0) path.length = index;
-  path.push(next);
+  return key === "w" ? diagram.nodes[0]?.id : undefined;
 }
 
 export function createKeymap(editor: Editor, locate: () => Target[]) {
@@ -44,13 +40,23 @@ export function createKeymap(editor: Editor, locate: () => Target[]) {
 
   editor.on("change", reset);
 
+  function select(ids: string[]): Press {
+    editor.setSelection(ids, "canvas");
+    return {};
+  }
+
+  function jump(id: string, from: readonly string[] = editor.selection) {
+    waitingForG = false;
+    if (!visual) return select([id]);
+    const index = from.indexOf(id);
+    return select(index < 0 ? [...from, id] : from.slice(0, index + 1));
+  }
+
   function press(key: string): Press | null {
     const { diagram } = editor;
     if (!diagram) return null;
-    const isNode = (id: string) => diagram.nodes.some((n) => n.id === id);
-    const path = [...editor.selection];
+    const path = editor.selection;
     const selected = path.at(-1);
-    const node = selected && isNode(selected) ? selected : undefined;
     const secondG = waitingForG;
     waitingForG = false;
 
@@ -62,51 +68,42 @@ export function createKeymap(editor: Editor, locate: () => Target[]) {
     }
     if (key === "Escape" || (visual && key === "v")) {
       reset();
-      if (selected) editor.setSelection([selected], "canvas");
-      return {};
+      return select(selected ? [selected] : []);
     }
     if (key === "v" || key === "*") {
-      if (key === "*") reset();
-      const ids = key === "*" ? [...diagram.nodes, ...diagram.links].map((item) => item.id) : path;
+      const ids =
+        key === "*" ? [...diagram.nodes, ...diagram.links].map((item) => item.id) : [...path];
       if (!ids.length && diagram.root) ids.push(diagram.root);
       visual = ids.length > 0;
-      editor.setSelection(ids, "canvas");
-      return {};
+      return select(ids);
     }
-    if (visual && key === "o") {
-      editor.setSelection(path.reverse(), "canvas");
-      return {};
-    }
+    if (visual && key === "o") return select(path.toReversed());
 
     if (key === "g" && !secondG) {
       waitingForG = true;
       return {};
     }
     if (secondG && key !== "g") return {};
-    if (key === "g" || key === "G" || isMotion(key) || key === "w" || key === "b") {
-      let next: string | undefined;
-      if (key === "g") next = diagram.nodes[0]?.id;
-      else if (key === "G") next = diagram.nodes.at(-1)?.id;
-      else next = step(diagram, isMotion(key) ? locate() : [], selected, key);
-      if (next) advance(path, next, visual);
-      editor.setSelection(path, "canvas");
-      return {};
+    if (isMotion(key) || ["g", "G", "w", "b"].includes(key)) {
+      const next = step(diagram, locate, selected, key);
+      return next ? jump(next) : {};
     }
 
     if ((key === "x" || key === "d") && selected) {
       const back = diagram.back(selected);
       reset();
       editor.deleteEntities(path, "canvas");
-      editor.setSelection(back && !path.includes(back) ? [back] : [], "canvas");
-      return {};
+      return select(back && !path.includes(back) ? [back] : []);
     }
     if (key === "c") {
-      const source = path.find(isNode);
-      if (source && node && source !== node) {
-        editor.dispatch(diagram.connect(source, node));
+      if (!selected || !diagram.nodeById.has(selected)) return {};
+      const source = path.find((id) => diagram.nodeById.has(id));
+      if (source && source !== selected) {
+        editor.dispatch(diagram.connect(source, selected));
         reset();
-        editor.setSelection([node], "canvas");
-      } else if (node) visual = true;
+        return select([selected]);
+      }
+      visual = true;
       return {};
     }
     if (visual || path.length > 1) return null;
@@ -114,22 +111,16 @@ export function createKeymap(editor: Editor, locate: () => Target[]) {
     const place = PLACES[key];
     if (place) return { edit: editor.add(place, selected) };
 
-    if (!selected || (!node && !diagram.links.some((l) => l.id === selected))) return null;
-    if (key === "i") return { edit: selected, caret: "start" };
-    if (key === "a") return { edit: selected, caret: "end" };
-
-    return null;
+    if (!selected || (key !== "i" && key !== "a")) return null;
+    if (!diagram.nodeById.has(selected) && !diagram.links.some((l) => l.id === selected))
+      return null;
+    return { edit: selected, caret: key === "i" ? "start" : "end" };
   }
 
   return {
     press,
     reset,
-    jump(id: string, from: readonly string[] = editor.selection) {
-      waitingForG = false;
-      const path = [...from];
-      advance(path, id, visual);
-      editor.setSelection(path, "canvas");
-    },
+    jump,
     get visual() {
       return visual;
     },

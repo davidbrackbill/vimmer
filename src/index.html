@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="./vimmer.css" />
   </head>
   <body>
-    <div id="app" class="visimer-site visimer-editor visimer-playground" data-skin="dark">
+    <div id="app" class="visimer-site visimer-editor">
       <header class="pg-toolbar">
         <div class="pg-title">
           <a
@@ -68,26 +68,18 @@
           />
         </div>
         <div class="pg-controls">
-          <div class="pg-samples">
-            <button
-              type="button"
-              class="demo-control"
-              id="samples"
-              aria-expanded="false"
-              aria-controls="samples-menu"
-            >
-              <span id="graph-type">Graphs</span> ▾
-            </button>
-            <div
-              id="samples-menu"
-              role="group"
-              aria-label="Graphs"
-              class="visimer-playground-menu"
-              hidden
-            >
-              <button type="button" class="demo-control" data-sample="flowchart">Flowchart</button>
-              <button type="button" class="demo-control" data-sample="sequence">Sequence</button>
-            </div>
+          <button type="button" class="demo-control" id="samples" popovertarget="samples-menu">
+            <span id="graph-type">Graphs</span> ▾
+          </button>
+          <div
+            id="samples-menu"
+            role="group"
+            aria-label="Graphs"
+            class="visimer-playground-menu"
+            popover
+          >
+            <button type="button" class="demo-control" data-sample="flowchart">Flowchart</button>
+            <button type="button" class="demo-control" data-sample="sequence">Sequence</button>
           </div>
           <button type="button" class="pg-share-btn demo-control demo-control-primary" id="share">
             <span class="pg-idle">↗ Share</span><span class="pg-done">Link copied</span>
@@ -144,6 +136,15 @@
             <path d="m17 7-3 7-4-4Z" fill="currentColor" stroke="none" />
           </svg>
         </button>
+        <button
+          type="button"
+          class="mw-zoom-btn"
+          popovertarget="keys"
+          aria-label="Keybindings"
+          aria-keyshortcuts="?"
+        >
+          ?
+        </button>
       </template>
       <dialog id="transfer" aria-labelledby="transfer-title">
         <form method="dialog">
@@ -151,68 +152,64 @@
           <textarea id="mermaid-text" rows="10" spellcheck="false" autofocus readonly></textarea>
           <div id="paste-notice" role="alert"></div>
           <div class="transfer-actions">
-            <button type="button" class="demo-control" id="dismiss-transfer">Done</button>
+            <button type="submit" class="demo-control" id="dismiss-transfer">Done</button>
             <button type="submit" class="demo-control demo-control-primary" id="import" hidden>
               Load diagram
             </button>
           </div>
         </form>
       </dialog>
-      <main class="pg-grid">
-        <section class="pg-pane">
-          <div class="pg-preview">
-            <div class="site-demo-canvas" id="canvas" aria-label="Diagram"></div>
-            <div class="pg-keys" id="keys" popover aria-label="Keybindings">
-              <dl>
-                <dt>?</dt>
-                <dd>toggle keybindings</dd>
-                <dt>h j k l</dt>
-                <dd>move between nodes and links</dd>
-                <dt>w b</dt>
-                <dd>next or previous node</dd>
-                <dt>gg G</dt>
-                <dd>first or last node</dd>
-                <dt>v</dt>
-                <dd>select along a path, retrace to shrink</dd>
-                <dt>o in visual</dt>
-                <dd>switch active end</dd>
-                <dt>*</dt>
-                <dd>select all nodes and links</dd>
-                <dt>+</dt>
-                <dd id="new-entity"></dd>
-                <dt>A o</dt>
-                <dd id="append-entity"></dd>
-                <dt>O</dt>
-                <dd id="sibling-entity"></dd>
-                <dt>I</dt>
-                <dd id="before-entity"></dd>
-                <dt>i a</dt>
-                <dd>edit label from start or end</dd>
-                <dt>Shift+Enter</dt>
-                <dd>new line in a label</dd>
-                <dt>c</dt>
-                <dd id="connect-entities"></dd>
-                <dt>⌘V / Ctrl+V</dt>
-                <dd>paste Mermaid</dd>
-                <dt>Space</dt>
-                <dd>actions for the selection</dd>
-                <dt>d x</dt>
-                <dd>delete</dd>
-                <dt>/</dt>
-                <dd>search</dd>
-                <dt>n N</dt>
-                <dd>next or previous match</dd>
-                <dt>u, ctrl+r</dt>
-                <dd>undo, redo</dd>
-                <dt>Esc</dt>
-                <dd>back to normal mode</dd>
-              </dl>
-            </div>
-            <label class="pg-search" id="search" hidden>
-              /<input aria-label="Search diagram" autocomplete="off" spellcheck="false" />
-            </label>
-          </div>
-        </section>
+      <main class="pg-preview">
+        <div class="site-demo-canvas" id="canvas" aria-label="Diagram"></div>
+        <div class="pg-keys" id="keys" popover aria-label="Keybindings">
+          <dl>
+            <dt>?</dt>
+            <dd>toggle keybindings</dd>
+            <dt>h j k l</dt>
+            <dd>move between nodes and links</dd>
+            <dt>w b</dt>
+            <dd>next or previous node</dd>
+            <dt>gg G</dt>
+            <dd>first or last node</dd>
+            <dt>v</dt>
+            <dd>select along a path, retrace to shrink</dd>
+            <dt>o in visual</dt>
+            <dd>switch active end</dd>
+            <dt>*</dt>
+            <dd>select all nodes and links</dd>
+            <dt>+</dt>
+            <dd id="new-entity"></dd>
+            <dt>A o</dt>
+            <dd id="append-entity"></dd>
+            <dt>O</dt>
+            <dd id="sibling-entity"></dd>
+            <dt>I</dt>
+            <dd id="before-entity"></dd>
+            <dt>i a</dt>
+            <dd>edit label from start or end</dd>
+            <dt>Shift+Enter</dt>
+            <dd>new line in a label</dd>
+            <dt>c</dt>
+            <dd id="connect-entities"></dd>
+            <dt>⌘V / Ctrl+V</dt>
+            <dd>paste Mermaid</dd>
+            <dt>Space</dt>
+            <dd>actions for the selection</dd>
+            <dt>d x</dt>
+            <dd>delete</dd>
+            <dt>/</dt>
+            <dd>search</dd>
+            <dt>n N</dt>
+            <dd>next or previous match</dd>
+            <dt>u, ctrl+r</dt>
+            <dd>undo, redo</dd>
+            <dt>Esc</dt>
+            <dd>back to normal mode</dd>
+          </dl>
+        </div>
+        <label class="pg-search" id="search" hidden>
+          /<input aria-label="Search diagram" autocomplete="off" spellcheck="false" />
+        </label>
       </main>
     </div>
     <script type="module" src="./main.ts"></script>

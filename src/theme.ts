@@ -8,96 +8,64 @@ const dark = {
   base06: "#F4F8EA",
   base07: "#FAFCF6",
   base08: "#F3A59F",
-  base09: "#F2B988",
   base0A: "#E9D16F",
   base0B: "#C7FF00",
-  base0C: "#A2D8CA",
-  base0D: "#AACCF2",
-  base0E: "#D9BDF1",
-  base0F: "#D2B59D",
 };
 
-const light = {
-  base00: "#FFFFFF",
-  base01: "#FCFAF5",
-  base02: "#DFE8CA",
-  base03: "#616B56",
-  base04: "#515C45",
-  base05: "#283120",
-  base06: "#1C2116",
-  base07: "#080A06",
-  base08: "#932D32",
-  base09: "#894410",
-  base0A: "#735510",
-  base0B: "#344908",
-  base0C: "#225E56",
-  base0D: "#305884",
-  base0E: "#694584",
-  base0F: "#794D38",
-} satisfies Record<keyof typeof dark, string>;
-
-const palettes = { dark, light };
-export type Skin = keyof typeof palettes;
-
 export function editorThemeCss() {
-  return Object.entries(palettes)
-    .map(([skin, palette]) => {
-      const variables = Object.entries(palette)
-        .map(([slot, value]) => `--${slot.toLowerCase()}:${value};`)
-        .join("");
-      return `.visimer-editor[data-skin="${skin}"]{${variables}}`;
-    })
-    .join("\n");
+  const variables = Object.entries(dark)
+    .map(([slot, value]) => `--${slot.toLowerCase()}:${value};`)
+    .join("");
+  return `.visimer-editor{${variables}}`;
 }
 
-export function themeConfig(skin: Skin) {
-  const p = palettes[skin];
+export function themeConfig() {
   return {
     theme: "base",
     themeVariables: {
-      darkMode: skin === "dark",
+      darkMode: true,
       fontFamily: '"Inter", sans-serif',
-      background: p.base00,
-      textColor: p.base05,
-      primaryColor: p.base01,
-      primaryTextColor: p.base05,
-      primaryBorderColor: p.base03,
-      mainBkg: p.base01,
-      nodeBorder: p.base03,
-      nodeTextColor: p.base05,
-      secondaryColor: p.base02,
-      secondaryTextColor: p.base06,
-      secondaryBorderColor: p.base04,
-      tertiaryColor: p.base01,
-      tertiaryTextColor: p.base05,
-      tertiaryBorderColor: p.base03,
-      lineColor: p.base04,
-      defaultLinkColor: p.base04,
-      edgeLabelBackground: p.base00,
-      clusterBkg: p.base01,
-      clusterBorder: p.base03,
-      titleColor: p.base06,
-      actorBkg: p.base01,
-      actorTextColor: p.base05,
-      actorBorder: p.base03,
-      actorLineColor: p.base04,
-      signalColor: p.base04,
-      signalTextColor: p.base05,
-      labelBoxBkgColor: p.base01,
-      labelBoxBorderColor: p.base03,
-      labelTextColor: p.base05,
-      loopTextColor: p.base05,
-      activationBkgColor: p.base02,
-      activationBorderColor: p.base04,
-      noteBkgColor: p.base02,
-      noteBorderColor: p.base0A,
-      noteTextColor: p.base06,
-      taskTextColor: p.base05,
-      taskTextOutsideColor: p.base05,
-      taskTextLightColor: p.base05,
-      taskBkgColor: p.base02,
-      taskBorderColor: p.base04,
-      gridColor: p.base03,
+      background: dark.base00,
+      textColor: dark.base05,
+      primaryColor: dark.base01,
+      primaryTextColor: dark.base05,
+      primaryBorderColor: dark.base03,
+      mainBkg: dark.base01,
+      nodeBorder: dark.base03,
+      nodeTextColor: dark.base05,
+      secondaryColor: dark.base02,
+      secondaryTextColor: dark.base06,
+      secondaryBorderColor: dark.base04,
+      tertiaryColor: dark.base01,
+      tertiaryTextColor: dark.base05,
+      tertiaryBorderColor: dark.base03,
+      lineColor: dark.base04,
+      defaultLinkColor: dark.base04,
+      edgeLabelBackground: dark.base00,
+      clusterBkg: dark.base01,
+      clusterBorder: dark.base03,
+      titleColor: dark.base06,
+      actorBkg: dark.base01,
+      actorTextColor: dark.base05,
+      actorBorder: dark.base03,
+      actorLineColor: dark.base04,
+      signalColor: dark.base04,
+      signalTextColor: dark.base05,
+      labelBoxBkgColor: dark.base01,
+      labelBoxBorderColor: dark.base03,
+      labelTextColor: dark.base05,
+      loopTextColor: dark.base05,
+      activationBkgColor: dark.base02,
+      activationBorderColor: dark.base04,
+      noteBkgColor: dark.base02,
+      noteBorderColor: dark.base0A,
+      noteTextColor: dark.base06,
+      taskTextColor: dark.base05,
+      taskTextOutsideColor: dark.base05,
+      taskTextLightColor: dark.base05,
+      taskBkgColor: dark.base02,
+      taskBorderColor: dark.base04,
+      gridColor: dark.base03,
     },
   };
 }

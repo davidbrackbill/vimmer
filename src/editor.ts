@@ -5,7 +5,7 @@ import { createSearch } from "./find.ts";
 import { createKeymap, type Press } from "./keys.ts";
 import { createMenu } from "./popover.ts";
 import type { Target } from "./spatial.ts";
-import { type Skin, themeConfig } from "./theme.ts";
+import { themeConfig } from "./theme.ts";
 
 function lazyMermaid() {
   let config: MermaidConfig;
@@ -70,7 +70,7 @@ export function mountEditor(
   canvas: HTMLElement,
   searchBar: HTMLElement,
   value: string,
-  skin: Skin,
+  signal: AbortSignal,
 ) {
   const editor = new Editor({ code: value });
   let selectRoot = true;
@@ -84,15 +84,15 @@ export function mountEditor(
     panZoom: true,
     debounceMs: 80,
     accentColor: "var(--demo-action)",
-    mermaidConfig: themeConfig(skin),
+    mermaidConfig: themeConfig(),
   });
 
-  const keys = createKeymap(editor, () => locate(canvas));
-  const listeners = new AbortController();
-  const menu = createMenu(canvas, listeners.signal);
+  const locateTargets = () => locate(canvas);
+  const keys = createKeymap(editor, locateTargets);
+  const menu = createMenu(canvas, signal);
   editor.on("selectionChange", menu.reset);
   editor.on("change", menu.reset);
-  const search = createSearch(searchBar, canvas, editor, view, () => locate(canvas), keys.jump);
+  const search = createSearch(searchBar, canvas, editor, view, locateTargets, keys.jump, signal);
   let pending: Press | undefined;
   let typed = "";
 
@@ -195,8 +195,8 @@ export function mountEditor(
     else pending = press.edit ? press : undefined;
     redraw(before);
   }
-  canvas.addEventListener("keydown", onCanvasKey, true);
-  const options = { capture: true, signal: listeners.signal };
+  const options = { capture: true, signal };
+  canvas.addEventListener("keydown", onCanvasKey, options);
   canvas.addEventListener(
     "click",
     (event) => {
@@ -237,22 +237,12 @@ export function mountEditor(
   addEventListener("keydown", ignoreHover(true), options);
   addEventListener("pointermove", ignoreHover(false), options);
   addEventListener("pointerdown", ignoreHover(false), options);
-  const fonts = document.fonts;
   function onFontsLoaded(event: FontFaceSetLoadEvent) {
     if (event.fontfaces.some((face) => face.family === "Inter")) view.setMermaidConfig({});
   }
-  fonts.addEventListener("loadingdone", onFontsLoaded);
+  document.fonts.addEventListener("loadingdone", onFontsLoaded, { signal });
   canvas.focus({ preventScroll: true });
 
-  return {
-    editor,
-    setSkin: (next: Skin) => view.setMermaidConfig(themeConfig(next)),
-    destroy() {
-      fonts.removeEventListener("loadingdone", onFontsLoaded);
-      canvas.removeEventListener("keydown", onCanvasKey, true);
-      listeners.abort();
-      search.destroy();
-      view.destroy();
-    },
-  };
+  signal.addEventListener("abort", () => view.destroy(), { once: true });
+  return editor;
 }

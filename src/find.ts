@@ -17,11 +17,10 @@ export function createSearch(
   view: MermaidCanvasView,
   locate: () => Target[],
   jump: (id: string, from?: readonly string[]) => void,
+  signal: AbortSignal,
 ) {
   const input = bar.querySelector("input")!;
   const viewport = view as unknown as Viewport;
-  const listeners = new AbortController();
-  const { signal } = listeners;
   let before: { selection: string[]; x: number; y: number; moved: boolean };
   let found: string[] = [];
   let index = 0;
@@ -45,41 +44,34 @@ export function createSearch(
     jump(id, from);
   }
 
-  function close() {
+  function update() {
+    found = editor.diagram ? matches(editor.diagram, input.value) : [];
+    index = 0;
+    show();
+  }
+
+  function onKey(e: KeyboardEvent) {
+    if (e.isComposing) return;
+    const next = e.key === "ArrowDown" || (e.ctrlKey && e.key === "n");
+    const previous = e.key === "ArrowUp" || (e.ctrlKey && e.key === "p");
+    if (!next && !previous && e.key !== "Enter" && e.key !== "Escape") return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (next || previous) {
+      if (!found.length) return;
+      index = (index + (next ? 1 : found.length - 1)) % found.length;
+      return show();
+    }
+    if (e.key === "Escape") {
+      found = [];
+      show();
+    } else if (found.length) query = input.value;
     bar.hidden = true;
     canvas.focus({ preventScroll: true });
   }
 
-  input.addEventListener(
-    "input",
-    () => {
-      found = editor.diagram ? matches(editor.diagram, input.value) : [];
-      index = 0;
-      show();
-    },
-    { signal },
-  );
-  input.addEventListener(
-    "keydown",
-    (e) => {
-      if (e.isComposing) return;
-      const next = e.key === "ArrowDown" || (e.ctrlKey && e.key === "n");
-      const previous = e.key === "ArrowUp" || (e.ctrlKey && e.key === "p");
-      if (!next && !previous && e.key !== "Enter" && e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.key === "Escape") {
-        found = [];
-        show();
-      }
-      if (e.key === "Enter" && found.length) query = input.value;
-      if (e.key === "Enter" || e.key === "Escape") return close();
-      if (!found.length) return;
-      index = (index + (next ? 1 : found.length - 1)) % found.length;
-      show();
-    },
-    { signal },
-  );
+  input.addEventListener("input", update, { signal });
+  input.addEventListener("keydown", onKey, { signal });
   input.addEventListener("blur", () => (bar.hidden = true), { signal });
 
   return {
@@ -99,6 +91,5 @@ export function createSearch(
       bar.hidden = false;
       input.focus();
     },
-    destroy: () => listeners.abort(),
   };
 }

@@ -17,12 +17,18 @@ export function nearest(targets: Target[], from: string, motion: Motion): string
   const origin = targets.find((t) => t.id === from);
   if (!origin) return undefined;
   const [ux, uy] = UNIT[motion];
-  const ahead = targets.flatMap(({ id, x, y }) => {
+  const ahead: { id?: string; score: number } = { score: Infinity };
+  const wide = { ...ahead };
+  for (const { id, x, y } of targets) {
     const along = (x - origin.x) * ux + (y - origin.y) * uy;
+    if (id === from || along <= 4) continue;
     const across = Math.abs((x - origin.x) * uy - (y - origin.y) * ux);
-    if (id === from || along <= 4) return [];
-    return [{ id, wide: across > along * 2, score: along + across * 2 }];
-  });
-  ahead.sort((a, b) => Number(a.wide) - Number(b.wide) || a.score - b.score);
-  return ahead[0]?.id;
+    const best = across > along * 2 ? wide : ahead;
+    const score = along + across * 2;
+    if (score < best.score) {
+      best.id = id;
+      best.score = score;
+    }
+  }
+  return ahead.id ?? wide.id;
 }

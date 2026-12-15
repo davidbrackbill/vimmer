@@ -3,7 +3,7 @@ import { mountEditor } from "./editor.ts";
 import { codeFromHash, nameFromHash, toHash } from "./hash.ts";
 import { importMermaid } from "./paste.ts";
 import { type PresetKey, PRESETS, TYPE_LABELS } from "./samples.ts";
-import { editorThemeCss, type Skin } from "./theme.ts";
+import { editorThemeCss } from "./theme.ts";
 
 const URL_DELAY = 400;
 const COPIED_DELAY = 1400;
@@ -13,6 +13,13 @@ export function mountPlayground(root: HTMLElement) {
     root.querySelector<T>(selector)!;
   const listeners = new AbortController();
   const { signal } = listeners;
+  function on<K extends keyof HTMLElementEventMap>(
+    element: HTMLElement,
+    type: K,
+    handler: (event: HTMLElementEventMap[K]) => void,
+  ) {
+    element.addEventListener(type, handler, { signal });
+  }
 
   const palette = document.createElement("style");
   if (import.meta.hot) {
@@ -20,26 +27,18 @@ export function mountPlayground(root: HTMLElement) {
     document.head.append(palette);
   }
 
-  const skin: Skin = "dark";
-  root.dataset.skin = skin;
   const canvas = find("#canvas");
   const focusCanvas = () => canvas.focus({ preventScroll: true });
-  const mounted = mountEditor(
+  const editor = mountEditor(
     canvas,
     find("#search"),
     codeFromHash(location.hash) ?? PRESETS.flowchart,
-    skin,
+    signal,
   );
-  const { editor } = mounted;
 
-  const help = document.createElement("button");
-  help.type = "button";
-  help.className = "mw-zoom-btn";
-  help.textContent = "?";
-  help.title = "Keybindings";
-  help.setAttribute("popovertarget", "keys");
   const controls = find(".mw-zoom-controls");
   controls.prepend(find<HTMLTemplateElement>("#canvas-controls").content.cloneNode(true));
+  const help = find('[popovertarget="keys"]');
   controls.append(help);
   for (const button of controls.querySelectorAll<HTMLButtonElement>("button[title]")) {
     button.setAttribute("aria-label", button.title);
@@ -50,7 +49,8 @@ export function mountPlayground(root: HTMLElement) {
   }
 
   const keys = find("#keys");
-  help.setAttribute("aria-keyshortcuts", "?");
+  const menu = find("#samples-menu");
+  const samples = find("#samples");
   root.addEventListener(
     "keydown",
     (event) => {
@@ -61,36 +61,29 @@ export function mountPlayground(root: HTMLElement) {
         event.target.closest("input, textarea, [contenteditable], dialog")
       )
         return;
-      if (event.key === "?") {
-        event.preventDefault();
-        event.stopPropagation();
-        keys.togglePopover();
-      } else if (event.key === "Escape" && keys.matches(":popover-open")) {
-        event.preventDefault();
-        event.stopPropagation();
-        keys.hidePopover();
-      }
+      if (event.key !== "?" && !(event.key === "Escape" && keys.matches(":popover-open"))) return;
+      event.preventDefault();
+      event.stopPropagation();
+      keys.togglePopover();
     },
     { capture: true, signal },
   );
-  keys.addEventListener(
-    "toggle",
-    (e) => {
-      const idle = [help, document.body].includes(document.activeElement as HTMLElement);
-      if ((e as ToggleEvent).newState === "closed" && idle) focusCanvas();
-    },
-    { signal },
-  );
+  for (const [panel, button] of [
+    [keys, help],
+    [menu, samples],
+  ] as const) {
+    on(panel, "toggle", () => {
+      const active = document.activeElement;
+      if (!panel.matches(":popover-open") && (active === button || active === document.body))
+        focusCanvas();
+    });
+  }
 
   const direction = find<HTMLButtonElement>("#direction");
-  direction.addEventListener(
-    "click",
-    () => {
-      toggleDirection(editor);
-      focusCanvas();
-    },
-    { signal },
-  );
+  on(direction, "click", () => {
+    toggleDirection(editor);
+    focusCanvas();
+  });
   const syncDiagram = () => {
     const graph = editor.result.flowchart;
     direction.hidden = !graph;
@@ -130,14 +123,10 @@ export function mountPlayground(root: HTMLElement) {
     timer = setTimeout(writeUrl, URL_DELAY);
   };
   editor.on("change", queueUrl);
-  name.addEventListener("input", queueUrl, { signal });
-  name.addEventListener(
-    "keydown",
-    (e) => {
-      if (e.key === "Enter" || e.key === "Escape") focusCanvas();
-    },
-    { signal },
-  );
+  on(name, "input", queueUrl);
+  on(name, "keydown", (e) => {
+    if (e.key === "Enter" || e.key === "Escape") focusCanvas();
+  });
   addEventListener(
     "hashchange",
     () => {
@@ -151,21 +140,17 @@ export function mountPlayground(root: HTMLElement) {
 
   function copies(selector: string, text: () => string) {
     const button = find(selector);
-    button.addEventListener(
-      "click",
-      async () => {
-        const value = text();
-        try {
-          await navigator.clipboard.writeText(value);
-        } catch {
-          showTransfer(selector === "#copy" ? "Copy Mermaid" : "Copy link", value);
-          return;
-        }
-        button.toggleAttribute("data-copied", true);
-        setTimeout(() => button.removeAttribute("data-copied"), COPIED_DELAY);
-      },
-      { signal },
-    );
+    on(button, "click", async () => {
+      const value = text();
+      try {
+        await navigator.clipboard.writeText(value);
+      } catch {
+        showTransfer(selector === "#copy" ? "Copy Mermaid" : "Copy link", value);
+        return;
+      }
+      button.toggleAttribute("data-copied", true);
+      setTimeout(() => button.removeAttribute("data-copied"), COPIED_DELAY);
+    });
   }
   copies("#copy", () => editor.code);
   copies("#share", () => {
@@ -173,24 +158,18 @@ export function mountPlayground(root: HTMLElement) {
     return location.href;
   });
 
-  const samples = find<HTMLButtonElement>("#samples");
-  const menu = find("#samples-menu");
-  const showMenu = (open: boolean) => {
-    menu.hidden = !open;
-    samples.setAttribute("aria-expanded", String(open));
-  };
   const restoreFocus = () => {
-    if (signal.aborted || !document.hasFocus() || !menu.hidden) return;
+    if (signal.aborted || !document.hasFocus() || menu.matches(":popover-open")) return;
     if (document.activeElement === document.body) focusCanvas();
   };
   window.addEventListener("focus", restoreFocus, { signal });
-  root.addEventListener("focusout", () => queueMicrotask(restoreFocus), { signal });
+  on(root, "focusout", () => queueMicrotask(restoreFocus));
   root.addEventListener(
     "click",
     (event) => {
       const button = (event.target as Element).closest("button");
       requestAnimationFrame(() => {
-        if (signal.aborted || !menu.hidden || !document.hasFocus()) return;
+        if (signal.aborted || menu.matches(":popover-open") || !document.hasFocus()) return;
         if (button && button !== help && document.activeElement === button) focusCanvas();
         else restoreFocus();
       });
@@ -205,7 +184,7 @@ export function mountPlayground(root: HTMLElement) {
   const notice = find("#paste-notice");
   let revision = 0;
   function showTransfer(title: string, value?: string) {
-    showMenu(false);
+    menu.hidePopover();
     revision++;
     load.disabled = false;
     const copying = value !== undefined;
@@ -219,17 +198,12 @@ export function mountPlayground(root: HTMLElement) {
     dialog.showModal();
     input.select();
   }
-  dismiss.addEventListener("click", () => dialog.close(), { signal });
-  dialog.addEventListener(
-    "close",
-    () => {
-      input.value = "";
-      focusCanvas();
-    },
-    { signal },
-  );
+  on(dialog, "close", () => {
+    input.value = "";
+    focusCanvas();
+  });
   const openPaste = () => showTransfer("Paste Mermaid");
-  find("#paste").addEventListener("click", openPaste, { signal });
+  on(find("#paste"), "click", openPaste);
   async function importInput(text: string) {
     const fromDialog = dialog.open;
     const before = editor.code;
@@ -246,7 +220,7 @@ export function mountPlayground(root: HTMLElement) {
       if (imported) {
         if (fromDialog) dialog.close();
         else {
-          showMenu(false);
+          menu.hidePopover();
           focusCanvas();
         }
         return;
@@ -264,16 +238,12 @@ export function mountPlayground(root: HTMLElement) {
     notice.textContent = error;
     input.select();
   }
-  input.addEventListener(
-    "input",
-    (event) => {
-      revision++;
-      load.disabled = false;
-      notice.textContent = "";
-      if ((event as InputEvent).inputType === "insertFromPaste") void importInput(input.value);
-    },
-    { signal },
-  );
+  on(input, "input", (event) => {
+    revision++;
+    load.disabled = false;
+    notice.textContent = "";
+    if ((event as InputEvent).inputType === "insertFromPaste") void importInput(input.value);
+  });
   document.addEventListener(
     "paste",
     (event) => {
@@ -290,49 +260,24 @@ export function mountPlayground(root: HTMLElement) {
     },
     { signal },
   );
-  find("#transfer form").addEventListener(
-    "submit",
-    (event) => {
-      event.preventDefault();
-      if (!input.readOnly && !load.disabled) void importInput(input.value);
-    },
-    { signal },
-  );
+  on(find("#transfer form"), "submit", (event) => {
+    if (event.submitter === dismiss) return;
+    event.preventDefault();
+    if (!input.readOnly && !load.disabled) void importInput(input.value);
+  });
 
-  samples.addEventListener("click", () => showMenu(Boolean(menu.hidden)), { signal });
-  menu.addEventListener(
-    "click",
-    (e) => {
-      const key = (e.target as HTMLElement).dataset.sample as PresetKey | undefined;
-      if (!key) return;
-      editor.setCode(PRESETS[key], "api");
-      showMenu(false);
-      focusCanvas();
-    },
-    { signal },
-  );
-  document.addEventListener(
-    "pointerdown",
-    (e) => {
-      if (!samples.parentElement!.contains(e.target as Node)) showMenu(false);
-    },
-    { signal },
-  );
-  document.addEventListener(
-    "keydown",
-    (e) => {
-      if (e.key !== "Escape" || menu.hidden) return;
-      showMenu(false);
-      focusCanvas();
-    },
-    { signal },
-  );
+  on(menu, "click", (e) => {
+    const key = (e.target as HTMLElement).dataset.sample as PresetKey | undefined;
+    if (!key) return;
+    editor.setCode(PRESETS[key], "api");
+    menu.hidePopover();
+    focusCanvas();
+  });
 
   return {
     destroy() {
       clearTimeout(timer);
       listeners.abort();
-      mounted.destroy();
       palette.remove();
     },
   };

@@ -1,22 +1,23 @@
-import type { Diagram } from "./diagrams.ts";
+import { nameOf, type Diagram } from "./diagrams.ts";
 import type { Target } from "./spatial.ts";
 
-export function matches({ nodes, links }: Diagram, query: string): string[] {
+export function matches({ nodes, links, nodeById }: Diagram, query: string): string[] {
   const wanted = query.trim().toLowerCase().replaceAll("->", "→");
   if (!wanted) return [];
-  const has = (...texts: string[]) => texts.some((text) => text.toLowerCase().includes(wanted));
-  const byId = new Map(nodes.map((node) => [node.id, node]));
-  const end = (id: string) => {
-    const name = id.slice(id.indexOf(":") + 1);
-    return byId.get(id) ?? { name, label: name };
-  };
-  return [
-    ...nodes.filter((n) => has(n.label, n.name)),
-    ...links.filter((l) => {
-      const [from, to] = [end(l.source), end(l.target)];
-      return has(l.label, `${from.label} → ${to.label}`, `${from.name} → ${to.name}`);
-    }),
-  ].map((found) => found.id);
+  const has = (text: string) => text.toLowerCase().includes(wanted);
+  const fallback = (name: string) => ({ name, label: name });
+  const endpoint = (id: string) => nodeById.get(id) ?? fallback(nameOf(id));
+  const found: string[] = [];
+  for (const { id, label, name } of nodes) {
+    if (has(label) || has(name)) found.push(id);
+  }
+  for (const { id, label, source, target } of links) {
+    const from = endpoint(source);
+    const to = endpoint(target);
+    if (has(label) || has(`${from.label} → ${to.label}`) || has(`${from.name} → ${to.name}`))
+      found.push(id);
+  }
+  return found;
 }
 
 export function repeatIndex(found: string[], current: string | undefined, backward: boolean) {

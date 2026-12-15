@@ -6,7 +6,7 @@ import { createKeymap } from "../src/keys.ts";
 import { PRESETS } from "../src/samples.ts";
 import { actionKeys } from "../src/menu.ts";
 import { matches, panToward, repeatIndex } from "../src/search.ts";
-import type { Target } from "../src/spatial.ts";
+import { nearest, type Target } from "../src/spatial.ts";
 
 const TREE = "flowchart TD\n  A --> B\n  A --> C\n  B --> D";
 
@@ -31,6 +31,18 @@ const edges = (editor: MermaidWysiwygEditor) =>
   editor.result.flowchart!.edges.map((e) => `${e.source}>${e.target}`);
 
 describe("motions", () => {
+  test("aligned targets outrank closer wide targets and ties keep drawing order", () => {
+    const targets = [
+      { id: "start", x: 0, y: 0 },
+      { id: "near", x: 4, y: 0 },
+      { id: "wide", x: 5, y: 11 },
+      { id: "first", x: 10, y: 20 },
+      { id: "second", x: 50, y: 0 },
+    ];
+    expect(nearest(targets, "start", "l")).toBe("first");
+    expect(nearest(targets.slice(0, 3), "start", "l")).toBe("wide");
+  });
+
   test("navigation reuses the diagram until the document changes", () => {
     const { editor, press } = setup(TREE, "node:A");
     const original = editor.diagram;
@@ -219,6 +231,23 @@ describe("sequence messages", () => {
     expect(messages(editor)).toEqual(expected);
     expect(editor.selection).toEqual([added]);
     expect(editor.code.split("\n")[Number(added.slice(6))]).toContain(": message");
+  });
+
+  test("inserting before a message keeps it inside its fragment", () => {
+    const code = "sequenceDiagram\n A->>B: one\n alt ok\n    B->>A: next\n end";
+    const { editor, press } = setup(code, "event:3");
+    expect(press("I")).toEqual({ edit: "event:3" });
+    expect(editor.code).toBe(
+      code.replace("    B->>A: next", "    B->>A: message\n    B->>A: next"),
+    );
+    press("u");
+    expect(editor.code).toBe(code);
+  });
+
+  test("a lone participant can reply to a self-message", () => {
+    const { editor, press } = setup("sequenceDiagram\n A->>A: first", "event:1");
+    press("o");
+    expect(messages(editor)).toEqual(["A>A", "A>A"]);
   });
 
   test("o on a participant sends a message to its neighbor", () => {

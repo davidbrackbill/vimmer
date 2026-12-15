@@ -1,28 +1,29 @@
 import { diagramOf, reconnect, renamed, type Place } from "./diagrams.ts";
-import { type EditorOptions, type FlowGraph, MermaidWysiwygEditor } from "@visimer/core";
+import { type EditorOptions, type FlowEdge, MermaidWysiwygEditor } from "@visimer/core";
 
-function splice(graph: FlowGraph, removed: Set<string>, scratch: MermaidWysiwygEditor) {
-  const outgoing = Map.groupBy(graph.edges, (edge) => edge.source);
-  for (const [source, edges] of outgoing) {
-    if (removed.has(source)) continue;
-    const connected = new Set(edges.map((edge) => edge.target));
-    for (const incoming of edges) {
-      const { target, label } = incoming;
-      if (!removed.has(target)) continue;
-      const pending = new Map([[target, label]]);
-      for (const [id, inherited] of pending) {
-        for (const edge of outgoing.get(id) ?? []) {
-          const next = edge.target;
-          const branch = edge.label ?? inherited;
-          if (removed.has(next)) {
-            if (!pending.has(next)) pending.set(next, branch);
-            continue;
-          }
-          if (source === next || connected.has(next)) continue;
-          scratch.dispatch(reconnect(incoming, next, branch));
-          connected.add(next);
+function splice(edges: FlowEdge[], removed: Set<string>, scratch: MermaidWysiwygEditor) {
+  const outgoing = Map.groupBy(edges, (edge) => edge.source);
+
+  function connectThrough(incoming: FlowEdge, connected: Set<string>) {
+    const pending = new Map([[incoming.target, incoming.label]]);
+    for (const [id, inherited] of pending) {
+      for (const { target, label } of outgoing.get(id) ?? []) {
+        const branch = label ?? inherited;
+        if (removed.has(target)) {
+          if (!pending.has(target)) pending.set(target, branch);
+        } else if (!connected.has(target)) {
+          scratch.dispatch(reconnect(incoming, target, branch));
+          connected.add(target);
         }
       }
+    }
+  }
+
+  for (const [source, links] of outgoing) {
+    if (removed.has(source)) continue;
+    const connected = new Set([source, ...links.map((edge) => edge.target)]);
+    for (const edge of links) {
+      if (removed.has(edge.target)) connectThrough(edge, connected);
     }
   }
 }
@@ -62,10 +63,10 @@ export class Editor extends MermaidWysiwygEditor {
       if (id.startsWith("edge:")) return Number(id.split("#").at(-1));
       return -1;
     };
-    scratch.deleteEntities([...ids].sort((a, b) => position(b) - position(a)));
+    scratch.deleteEntities(ids.toSorted((a, b) => position(b) - position(a)));
     const graph = this.result.flowchart;
     const removed = new Set(ids.filter((id) => id.startsWith("node:")).map((id) => id.slice(5)));
-    if (graph && removed.size) splice(graph, removed, scratch);
+    if (graph && removed.size) splice(graph.edges, removed, scratch);
     this.setCode(ended ? scratch.code : scratch.code.replace(/\n$/, ""), origin);
   }
 }
