@@ -5,7 +5,7 @@ import { Editor } from "../src/document.ts";
 import { createKeymap } from "../src/keys.ts";
 import { PRESETS } from "../src/samples.ts";
 import { actionKeys } from "../src/menu.ts";
-import { matches, panToward } from "../src/search.ts";
+import { matches, panToward, repeatIndex } from "../src/search.ts";
 import type { Target } from "../src/spatial.ts";
 
 const TREE = "flowchart TD\n  A --> B\n  A --> C\n  B --> D";
@@ -31,6 +31,17 @@ const edges = (editor: MermaidWysiwygEditor) =>
   editor.result.flowchart!.edges.map((e) => `${e.source}>${e.target}`);
 
 describe("motions", () => {
+  test("navigation reuses the diagram until the document changes", () => {
+    const { editor, press } = setup(TREE, "node:A");
+    const original = editor.diagram;
+    press("w");
+    expect(editor.diagram).toBe(original);
+    press("d");
+    expect(editor.diagram?.nodes.map((n) => n.name)).toEqual(["A", "C", "D"]);
+    press("u");
+    expect(editor.diagram?.nodes).toEqual(original?.nodes);
+  });
+
   test.each([
     ["node:A", "j", "edge:A->B#0"],
     ["edge:A->B#0", "j", "node:B"],
@@ -92,9 +103,9 @@ describe("adding nodes", () => {
     expect(edges(editor)).toContain("B>E");
   });
 
-  test.each(["node:B", "edge:A->B#0", undefined])("n adds an unconnected node from %s", (from) => {
+  test.each(["node:B", "edge:A->B#0", undefined])("+ adds an unconnected node from %s", (from) => {
     const { editor, press } = setup(TREE, from);
-    expect(press("n")).toEqual({ edit: "node:E" });
+    expect(press("+")).toEqual({ edit: "node:E" });
     expect(editor.selection).toEqual(["node:E"]);
     expect(edges(editor)).toEqual(["A>B", "A>C", "B>D"]);
   });
@@ -118,23 +129,21 @@ describe("editing", () => {
     expect(setup(TREE, "edge:B->D#0").press("a")).toEqual({ edit: "edge:B->D#0", caret: "end" });
   });
 
-  test("c marks a source and Enter on a target connects it", () => {
-    const { editor, keys, press } = setup(TREE, "node:C");
+  test("c connects two selected nodes immediately", () => {
+    const { editor, press } = setup(TREE);
+    editor.setSelection(["node:C", "node:D"]);
     press("c");
-    expect(keys.source).toBe("node:C");
-    editor.setSelection(["node:D"]);
-    press("Enter");
     expect(edges(editor)).toContain("C>D");
-    expect(keys.source).toBeUndefined();
   });
 
-  test("Escape drops the mark and keeps the selection", () => {
+  test("Escape cancels choosing a second node", () => {
     const { editor, keys, press } = setup(TREE, "node:C");
     press("c");
+    expect(keys.visual).toBeTrue();
     press("Escape");
-    press("Escape");
-    expect(keys.source).toBeUndefined();
+    expect(keys.visual).toBeFalse();
     expect(editor.selection).toEqual(["node:C"]);
+    expect(editor.code).toBe(TREE);
   });
 
   test("d removes a node and selects its parent", () => {
@@ -171,21 +180,20 @@ describe("sequence diagrams", () => {
     expect(editor.selection).toEqual(["participant:H"]);
   });
 
-  test("n adds a participant as one undo step", () => {
+  test("+ adds a participant as one undo step", () => {
     const { editor, press } = setup(code, "participant:H");
     const count = diagram(editor).nodes.length;
-    const added = press("n")!.edit!;
+    const added = press("+")!.edit!;
     expect(diagram(editor).nodes).toHaveLength(count + 1);
     expect(editor.selection).toEqual([added]);
     press("u");
     expect(editor.code).toBe(code);
   });
 
-  test("c then Enter connects two participants", () => {
+  test("c connects selected participants", () => {
     const { editor, press } = setup(code, "participant:H");
+    editor.setSelection(["participant:H", "participant:D"]);
     press("c");
-    editor.setSelection(["participant:D"]);
-    press("Enter");
     expect(diagram(editor).links).toContainEqual(
       expect.objectContaining({ source: "participant:H", target: "participant:D" }),
     );
@@ -229,9 +237,11 @@ describe("sequence messages", () => {
 describe("renaming", () => {
   test("a participant whose id changes with its name is still found", () => {
     const editor = new Editor({ code: "sequenceDiagram\n  Human->>Editor: hi" });
-    const before = diagramOf(editor.result);
+    editor.setSelection(["participant:Editor"]);
+    const before = editor.diagram;
     editor.dispatch({ type: "seq.renameParticipant", id: "Editor", name: "Pane" });
-    const after = diagramOf(editor.result);
+    const after = editor.diagram;
+    expect(editor.selection).toEqual(["participant:Pane"]);
     expect(renamed(before, after, "participant:Editor")).toBe("participant:Pane");
   });
 });
@@ -264,6 +274,16 @@ describe("popover letters", () => {
 });
 
 describe("search", () => {
+  test("repeat wraps in either direction and extends a visual path", () => {
+    const found = ["node:A", "node:C"];
+    expect(repeatIndex(found, "node:A", true)).toBe(1);
+    expect(repeatIndex(found, "node:C", false)).toBe(0);
+    expect(repeatIndex(found, undefined, true)).toBe(1);
+    const { editor, keys, press } = setup(TREE, "node:A");
+    press("v");
+    keys.jump("node:C");
+    expect(editor.selection).toEqual(found);
+  });
   const graph = diagramOf(
     new Editor({ code: "flowchart TD\n  A[Start] -->|yes| B[Stop]\n  B --> C[Restart]" }).result,
   )!;
@@ -304,5 +324,144 @@ describe("multiline labels", () => {
     const eventId = editor.result.sequence!.events[0]!.entityId;
     editor.dispatch({ type: "seq.setEventText", eventId, text: "First<br/>Second" }, "canvas");
     expect(editor.result.sequence!.events[0]!.stmt.text.trim()).toBe("First<br/>Second");
+  });
+});
+
+describe("visual selections", () => {
+  test("steps extend the path and backtracking shrinks it", () => {
+    const { editor, keys, press } = setup(TREE, "node:A");
+    for (const key of "vjj") press(key);
+    expect(keys.visual).toBeTrue();
+    expect(editor.selection).toEqual(["node:A", "edge:A->B#0", "node:B"]);
+    press("k");
+    expect(editor.selection).toEqual(["node:A", "edge:A->B#0"]);
+    press("o");
+    expect(editor.selection).toEqual(["edge:A->B#0", "node:A"]);
+    press("Escape");
+    expect(keys.visual).toBeFalse();
+    expect(editor.selection).toEqual(["node:A"]);
+    expect(editor.code).toBe(TREE);
+  });
+
+  test.each(Object.values(PRESETS))("select all and delete in one undo step for %s", (code) => {
+    const { editor, keys, press } = setup(code);
+    const { nodes, links } = diagramOf(editor.result)!;
+    press("*");
+    expect(editor.selection).toEqual([...nodes, ...links].map((item) => item.id));
+    press("x");
+    expect(keys.visual).toBeFalse();
+    expect(editor.code.trim()).toBe(code.split("\n")[0]!);
+    press("u");
+    expect(editor.code).toBe(code);
+  });
+
+  test("only the selected sequence messages are deleted", () => {
+    const { editor, press } = setup(PRESETS.sequence);
+    editor.setSelection(["event:4", "event:6"]);
+    press("v");
+    press("d");
+    expect(diagramOf(editor.result)!.links.map((link) => link.label)).toEqual([
+      "Rewrite label",
+      "Source in sync",
+    ]);
+  });
+
+  test("node jumps follow diagram order and v keeps the active end", () => {
+    const { editor, press } = setup(TREE, "node:C");
+    for (const key of "ggvww") press(key);
+    expect(editor.selection).toEqual(["node:A", "node:B", "node:C"]);
+    press("v");
+    expect(editor.selection).toEqual(["node:C"]);
+    press("G");
+    expect(editor.selection).toEqual(["node:D"]);
+    press("b");
+    expect(editor.selection).toEqual(["node:C"]);
+  });
+});
+
+describe("connecting a visual selection", () => {
+  test.each(["v", "c"])("%s keeps the source when jumping to a clicked node", (sequence) => {
+    const { editor, keys, press } = setup(TREE, "node:C");
+    for (const key of sequence) press(key);
+    keys.jump("node:D");
+    expect(keys.visual).toBeTrue();
+    expect(editor.selection).toEqual(["node:C", "node:D"]);
+    press("c");
+    expect(edges(editor)).toContain("C>D");
+    expect(editor.selection).toEqual(["node:D"]);
+    expect(keys.visual).toBeFalse();
+    press("u");
+    expect(editor.code).toBe(TREE);
+  });
+
+  test("c uses the first node of an existing visual path", () => {
+    const { editor, keys, press } = setup(TREE, "node:C");
+    press("v");
+    keys.jump("node:B");
+    press("c");
+    expect(edges(editor)).toContain("C>B");
+  });
+
+  test("search previews extend the original path without collecting intermediate matches", () => {
+    const { editor, keys, press } = setup(TREE, "node:C");
+    press("v");
+    const before = [...editor.selection];
+    keys.jump("node:B", before);
+    expect(editor.selection).toEqual(["node:C", "node:B"]);
+    keys.jump("node:D", before);
+    expect(editor.selection).toEqual(["node:C", "node:D"]);
+    expect(keys.visual).toBeTrue();
+    expect(editor.code).toBe(TREE);
+    press("c");
+    expect(edges(editor)).toContain("C>D");
+  });
+});
+
+describe("splicing deleted nodes", () => {
+  test.each(["", "\n"])(
+    "deleting the middle of a chain preserves endpoints and undo, ending %j",
+    (end) => {
+      const code = "flowchart TD\n  A[Start] -.->|yes| B --> C[Finish]" + end;
+      const { editor, press } = setup(code, "node:B");
+      press("d");
+      expect(edges(editor)).toEqual(["A>C"]);
+      expect(editor.code).toContain("A -.->|yes| C");
+      expect(editor.code).toContain("A[Start]");
+      expect(editor.code).toContain("C[Finish]");
+      expect(editor.code.endsWith("\n")).toBe(Boolean(end));
+      press("u");
+      expect(editor.code).toBe(code);
+    },
+  );
+
+  test("deleting the decision keeps each branch label on its new connection", () => {
+    const { editor, press } = setup(PRESETS.flowchart, "node:B");
+    press("d");
+    expect(edges(editor).sort()).toEqual(["A>C", "A>D", "C>E"]);
+    expect(editor.code).toContain("A -->|Yes| C");
+    expect(editor.code).toContain("A -->|No| D");
+    press("u");
+    expect(editor.code).toBe(PRESETS.flowchart);
+  });
+
+  test("branch labels override the incoming label across a deleted chain", () => {
+    const { editor } = setup("flowchart TD\n A -->|Start| B -->|Yes| C --> D\n B --> E");
+    editor.deleteEntities(["node:B", "node:C"]);
+    expect(editor.code).toContain("A -->|Yes| D");
+    expect(editor.code).toContain("A -->|Start| E");
+  });
+
+  test("reconnects across a deleted cycle without duplicates or loops", () => {
+    const { editor } = setup(
+      "flowchart TD\n A --> B --> C --> D\n C --> B\n C --> A\n E --> B\n A --> D\n C --> F",
+    );
+    editor.deleteEntities(["node:B", "node:C", "edge:B->C#0"]);
+    expect(edges(editor).sort()).toEqual(["A>D", "A>F", "E>A", "E>D", "E>F"]);
+  });
+
+  test("deleting just a link leaves the endpoints disconnected", () => {
+    const { editor, press } = setup(TREE, "edge:A->B#0");
+    press("x");
+    expect(edges(editor)).toEqual(["A>C", "B>D"]);
   });
 });

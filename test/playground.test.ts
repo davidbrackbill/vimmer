@@ -1,3 +1,4 @@
+import { importMermaid } from "../src/paste.ts";
 import { toggleDirection } from "../src/diagrams.ts";
 import { describe, expect, test } from "bun:test";
 import { MermaidWysiwygEditor } from "@visimer/core";
@@ -69,5 +70,34 @@ describe("flowchart direction", () => {
     const editor = new MermaidWysiwygEditor({ code: PRESETS.sequence });
     toggleDirection(editor);
     expect(editor.code).toBe(PRESETS.sequence);
+  });
+});
+
+describe("paste import", () => {
+  test("a valid paste switches diagram types in either direction and supports undo", async () => {
+    const editor = new MermaidWysiwygEditor({ code: PRESETS.flowchart });
+    expect(await importMermaid(editor, PRESETS.sequence, () => true)).toBeTrue();
+    expect(editor.result.typeInfo?.id).toBe("sequence");
+    const graph = "graph LR\n  A --> B";
+    expect(await importMermaid(editor, "```mermaid\n" + graph + "\n```", () => true)).toBeTrue();
+    expect(editor.result.typeInfo?.id).toBe("flowchart");
+    expect(editor.code).toBe(graph);
+    editor.undo();
+    expect(editor.code).toBe(PRESETS.sequence);
+  });
+
+  test.each(["", 'pie\n "A" : 1', "flowchart TD\n A[", "sequenceDiagram\n A->>", "plain text"])(
+    "invalid or unsupported input %j preserves the current diagram",
+    async (text) => {
+      const editor = new MermaidWysiwygEditor({ code: PRESETS.flowchart });
+      expect(await importMermaid(editor, text, () => true)).toBeFalse();
+      expect(editor.code).toBe(PRESETS.flowchart);
+    },
+  );
+
+  test("discarded paste results cannot overwrite the diagram", async () => {
+    const editor = new MermaidWysiwygEditor({ code: PRESETS.flowchart });
+    expect(await importMermaid(editor, PRESETS.sequence, () => false)).toBeFalse();
+    expect(editor.code).toBe(PRESETS.flowchart);
   });
 });

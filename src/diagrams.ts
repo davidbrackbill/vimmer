@@ -1,6 +1,7 @@
 import type {
   EditorOp,
   FlowGraph,
+  FlowEdge,
   MermaidWysiwygEditor,
   ParseResult,
   SequenceGraph,
@@ -34,29 +35,30 @@ const nameOf = (id: string) => id.slice(id.indexOf(":") + 1);
 
 const created = (scratch: MermaidWysiwygEditor, op: EditorOp) => scratch.dispatch(op)!.created![0]!;
 
-function insertLine(scratch: MermaidWysiwygEditor, index: number, text: string, before: boolean) {
-  const line = scratch.result.lines[index]!;
-  const at = before ? line.start : line.end;
-  const added = `${line.indent}${text}`;
-  scratch.applyEdits([{ start: at, end: at, text: before ? `${added}\n` : `\n${added}` }]);
-  return before ? index : index + 1;
+function insertBefore(scratch: MermaidWysiwygEditor, index: number, text: string) {
+  const { start, indent } = scratch.result.lines[index]!;
+  scratch.applyEdits([{ start, end: start, text: `${indent}${text}\n` }]);
+  return `event:${index}`;
+}
+
+export function reconnect(edge: FlowEdge, target: string, label = edge.label): EditorOp {
+  const { line, arrowEnd } = edge.seg;
+  return {
+    type: "connect",
+    source: edge.source,
+    target,
+    label: label ?? undefined,
+    line,
+    arrowEnd,
+  };
 }
 
 function retarget(scratch: MermaidWysiwygEditor, from: string, to: string) {
   const next = () =>
     scratch.result.flowchart!.edges.find((e) => e.target === from && e.source !== from);
   for (let edge = next(); edge; edge = next()) {
-    const { entityId, source, label, seg } = edge;
-    const { line, arrowEnd } = seg;
-    scratch.dispatch({ type: "deleteEdge", edgeId: entityId });
-    scratch.dispatch({
-      type: "connect",
-      source,
-      target: to,
-      label: label ?? undefined,
-      line,
-      arrowEnd,
-    });
+    scratch.dispatch({ type: "deleteEdge", edgeId: edge.entityId });
+    scratch.dispatch(reconnect(edge, to));
   }
 }
 
@@ -68,9 +70,11 @@ function flow({ nodes: items, edges }: FlowGraph): Diagram {
     source: `node:${l.source}`,
     target: `node:${l.target}`,
   }));
-  const isNode = (id: string) => nodes.some((n) => n.id === id);
-  const parentOf = (id: string) =>
-    links.find((l) => l.target === id && l.source !== id && isNode(l.source))?.source;
+  const ids = new Set(nodes.map((n) => n.id));
+  const parents = new Map<string, string>();
+  for (const { source, target } of links) {
+    if (source !== target && ids.has(source) && !parents.has(target)) parents.set(target, source);
+  }
   const wire = (source: string, target: string): EditorOp => ({
     type: "connect",
     source: nameOf(source),
@@ -80,13 +84,13 @@ function flow({ nodes: items, edges }: FlowGraph): Diagram {
   return {
     nodes,
     links,
-    root: (nodes.find((n) => !parentOf(n.id)) ?? nodes[0])?.id,
-    back: (id) => links.find((l) => l.id === id)?.source ?? parentOf(id),
+    root: (nodes.find((n) => !parents.has(n.id)) ?? nodes[0])?.id,
+    back: (id) => links.find((l) => l.id === id)?.source ?? parents.get(id),
     connect: wire,
     add(scratch, place, selected) {
       if (place !== "alone" && links.some((l) => l.id === selected)) return;
-      const node = selected && isNode(selected) ? selected : undefined;
-      const parent = node && parentOf(node);
+      const node = selected && ids.has(selected) ? selected : undefined;
+      const parent = node && parents.get(node);
       const id = created(scratch, { type: "addNode", label: "New" });
       if (place === "child" && node) scratch.dispatch(wire(node, id));
       if (place === "sibling" && parent) scratch.dispatch(wire(parent, id));
@@ -144,7 +148,7 @@ function sequence({ participants, events }: SequenceGraph): Diagram {
       const target = nameOf(link.target);
       if (place === "before" || place === "sibling") {
         const text = `${source}->>${target}: message`;
-        return `event:${insertLine(scratch, events[index]!.lineIndex, text, true)}`;
+        return insertBefore(scratch, events[index]!.lineIndex, text);
       }
       const reply = source === target ? neighbor(target) : source;
       return created(scratch, { ...message(target, reply), afterEvent: selected } as EditorOp);

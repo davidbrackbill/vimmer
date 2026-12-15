@@ -5,9 +5,10 @@ export function matches({ nodes, links }: Diagram, query: string): string[] {
   const wanted = query.trim().toLowerCase().replaceAll("->", "→");
   if (!wanted) return [];
   const has = (...texts: string[]) => texts.some((text) => text.toLowerCase().includes(wanted));
+  const byId = new Map(nodes.map((node) => [node.id, node]));
   const end = (id: string) => {
     const name = id.slice(id.indexOf(":") + 1);
-    return nodes.find((n) => n.id === id) ?? { name, label: name };
+    return byId.get(id) ?? { name, label: name };
   };
   return [
     ...nodes.filter((n) => has(n.label, n.name)),
@@ -16,6 +17,12 @@ export function matches({ nodes, links }: Diagram, query: string): string[] {
       return has(l.label, `${from.label} → ${to.label}`, `${from.name} → ${to.name}`);
     }),
   ].map((found) => found.id);
+}
+
+export function repeatIndex(found: string[], current: string | undefined, backward: boolean) {
+  const index = current ? found.indexOf(current) : -1;
+  if (index < 0) return backward ? found.length - 1 : 0;
+  return (index + (backward ? -1 : 1) + found.length) % found.length;
 }
 
 export interface Box {

@@ -581,24 +581,34 @@ body:has(.visimer-playground[data-skin="light"]) {
 #transfer textarea:focus {
   outline: 1px solid var(--demo-action);
 }
-#paste:disabled {
-  opacity: 0.4;
-  cursor: progress;
-}
-#paste-notice {
-  position: absolute;
-}
 #paste-notice:not(:empty) {
-  right: 0;
-  bottom: calc(100% + 6px);
-  width: max-content;
-  max-width: calc(100cqw - 24px);
-  background: var(--demo-control-bg);
-  color: var(--demo-text);
-  border: 1px solid var(--pg-border);
-  border-radius: 8px;
-  padding: 10px 12px;
+  margin-bottom: 12px;
+  color: var(--base08);
   font-size: 13px;
+}
+.site-demo-canvas .mw-zoom-btn:not(#copy) {
+  position: relative;
+}
+.site-demo-canvas .mw-zoom-btn:not(#copy):is(:hover, :focus-visible)::after {
+  content: attr(aria-label);
+  pointer-events: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  width: max-content;
+  padding: 6px 9px;
+  border: 1px solid var(--pg-border);
+  border-radius: 7px;
+  background: var(--demo-control-bg);
+  color: var(--demo-control-ink);
+  box-shadow: 0 4px 12px #0004;
+  font:
+    500 12px/1.4 "Inter",
+    sans-serif;
+}
+.site-demo-canvas :is(#paste, #direction)::after {
+  left: 0;
+  right: auto;
 }
 .transfer-actions {
   display: flex;
@@ -666,4 +676,28 @@ body:has(.visimer-playground[data-skin="light"]) {
   .site-demo-canvas .mw-zoom-btn {
     max-width: 12cqw;
   }
+}
+
+.site-demo-canvas[data-mode]::after {
+  content: attr(data-mode);
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 6;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--demo-action);
+  color: var(--demo-control-bg);
+  font:
+    600 12px "JetBrains Mono",
+    monospace;
+  pointer-events: none;
+}
+
+.site-demo-canvas .mw-visual-cursor {
+  stroke-dasharray: 5 3;
+}
+
+.site-demo-canvas[data-mode]:has(~ .pg-search:not([hidden]))::after {
+  bottom: 48px;
 }

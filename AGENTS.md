@@ -5,22 +5,20 @@ doesn't.
 
 ## Layout
 
-- `src/keys.ts`: what each key does to a `@visimer/core` editor.
-- `src/diagrams.ts`: each diagram type as nodes and links, and what adding or
-  connecting means in it.
-- `src/spatial.ts`: where `hjkl` goes, given drawn positions.
-- `src/search.ts` and `src/find.ts`: what `/` matches, and its search box, which
-  pans by writing the view's private pan fields.
-- `src/menu.ts` and `src/popover.ts`: the letters for `v`, which clicks the
-  view's own popover buttons and finds them by title.
-- `src/document.ts`: the `@visimer/core` editor with its delete fixed: 1.2.0
-  throws on overlapping edits when the source has no final newline.
-- `src/playground.ts`: the page chrome: samples, theme, share and the `#code=`
-  URL, which is where the source and name are saved.
-- `src/hash.ts`, `src/samples.ts`, `src/theme.ts`, `src/vimmer.css` and the
-  header logo follow Visimer's website playground; see `src/visimer.LICENSE`.
-- `src/editor.ts`: the canvas and source pane. The canvas is `@visimer/dom`'s
-  `MermaidCanvasView`, and the source pane is `@visimer/codemirror`.
+- `src/keys.ts` handles Vim commands.
+- `src/diagrams.ts` maps flowcharts and sequences to nodes and links.
+- `src/document.ts` keeps one diagram per revision and groups compound edits
+  into one undo step. Visimer Core 1.2.0 needs a trailing newline during
+  deletion to avoid overlapping edits.
+- `src/editor.ts` connects keyboard and pointer events to Visimer's canvas.
+  It measures rendered entities for `src/spatial.ts` to choose motion targets.
+- `src/search.ts` and `src/find.ts` handle matching and the search box.
+  The search box pans the canvas using Visimer's private viewport fields.
+- `src/menu.ts` and `src/popover.ts` bind Space shortcuts to Visimer buttons.
+- `src/playground.ts` manages controls, import, sharing and the URL fragment.
+  The copy button previews Mermaid source.
+- The theme, samples, share format and logo derive from Visimer's playground.
+  See `src/visimer.LICENSE` and [the canvas assessment](docs/canvas.md).
 - `bun run web` serves the editor with Bun's dev server and hot reload.
 - Visimer is a published dependency, not a fork.
 

@@ -1,6 +1,5 @@
 import { MermaidCanvasView } from "@visimer/dom";
 import type { MermaidConfig } from "mermaid";
-import { diagramOf, renamed } from "./diagrams.ts";
 import { Editor } from "./document.ts";
 import { createSearch } from "./find.ts";
 import { createKeymap, type Press } from "./keys.ts";
@@ -74,15 +73,8 @@ export function mountEditor(
   skin: Skin,
 ) {
   const editor = new Editor({ code: value });
-  let diagram = diagramOf(editor.result);
-  let held: string | undefined;
   let selectRoot = true;
-  editor.on("selectionChange", ({ entityIds }) => (held = entityIds[0]));
-  editor.on("change", ({ origin, result }) => {
-    const next = diagramOf(result);
-    const moved = held && renamed(diagram, next, held);
-    diagram = next;
-    if (moved) editor.setSelection([moved], "canvas");
+  editor.on("change", ({ origin }) => {
     if (origin === "api") selectRoot = true;
   });
   const view = new MermaidCanvasView({
@@ -96,23 +88,33 @@ export function mountEditor(
   });
 
   const keys = createKeymap(editor, () => locate(canvas));
-  const menu = createMenu(canvas);
-  const search = createSearch(searchBar, canvas, editor, view, () => locate(canvas));
+  const listeners = new AbortController();
+  const menu = createMenu(canvas, listeners.signal);
+  editor.on("selectionChange", menu.reset);
+  editor.on("change", menu.reset);
+  const search = createSearch(searchBar, canvas, editor, view, () => locate(canvas), keys.jump);
   let pending: Press | undefined;
   let typed = "";
 
-  function markSource() {
-    for (const g of canvas.querySelectorAll("[data-mw-entity]"))
-      g.classList.toggle("mw-connect-source", g.getAttribute("data-mw-entity") === keys.source);
+  function markSelection() {
+    if (keys.visual) canvas.dataset.mode = "VISUAL · " + editor.selection.length;
+    else delete canvas.dataset.mode;
+    const cursor = keys.visual ? editor.selection.at(-1) : undefined;
+    for (const g of canvas.querySelectorAll("[data-mw-entity]")) {
+      const id = g.getAttribute("data-mw-entity");
+      g.classList.toggle("mw-visual-cursor", id === cursor);
+    }
   }
 
+  editor.on("selectionChange", markSelection);
   view.on("render", ({ ok }) => {
     if (ok && selectRoot) {
       selectRoot = false;
-      const root = diagram?.root;
+      const root = editor.diagram?.root;
       if (root) editor.setSelection([root], "canvas");
     }
-    markSource();
+    if (ok) menu.refresh();
+    markSelection();
     const press = pending;
     pending = undefined;
     if (ok && press) {
@@ -127,10 +129,10 @@ export function mountEditor(
   }
 
   function chooseFromMenu(key: string) {
-    const index = diagram?.links.findIndex((l) => l.id === editor.selection[0]) ?? -1;
+    const index = editor.diagram?.links.findIndex((l) => l.id === editor.selection[0]) ?? -1;
     if (key === "x") keys.press("d");
     else menu.press(key);
-    const reversed = !editor.selection.length && diagram?.links[index];
+    const reversed = !editor.selection.length && editor.diagram?.links[index];
     if (key === "r" && reversed) editor.setSelection([reversed.id], "canvas");
   }
 
@@ -168,7 +170,7 @@ export function mountEditor(
     }
     if (e.key === "Tab" || e.key === "Shift") return;
     const inMenu = menu.active;
-    if (inMenu || (e.key === "v" && menu.open())) {
+    if (inMenu || (e.key === " " && !keys.visual && menu.open())) {
       e.preventDefault();
       e.stopImmediatePropagation();
       const before = editor.code;
@@ -176,10 +178,11 @@ export function mountEditor(
       redraw(before);
       return;
     }
-    if (e.key === "/" && diagram) {
+    if (["/", "n", "N"].includes(e.key) && editor.diagram) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      search.open();
+      if (e.key === "/") search.open();
+      else search.repeat(e.key === "N");
       return;
     }
     const before = editor.code;
@@ -187,14 +190,39 @@ export function mountEditor(
     if (!press) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    markSource();
+    markSelection();
     if (press.edit && editor.code === before) insert(press, view);
     else pending = press.edit ? press : undefined;
     redraw(before);
   }
   canvas.addEventListener("keydown", onCanvasKey, true);
-  const listeners = new AbortController();
   const options = { capture: true, signal: listeners.signal };
+  canvas.addEventListener(
+    "click",
+    (event) => {
+      if (!(event.target instanceof Element)) return;
+      const id = event.target.closest("[data-mw-entity]")?.getAttribute("data-mw-entity");
+      if (!id || !ENTITY.test(id) || !keys.visual) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      keys.jump(id);
+      canvas.focus({ preventScroll: true });
+    },
+    options,
+  );
+  canvas.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-mw-entity], button, [contenteditable]")
+      )
+        return;
+      keys.reset();
+      markSelection();
+    },
+    options,
+  );
   canvas.addEventListener(
     "focus",
     ({ target }) => {
@@ -209,13 +237,18 @@ export function mountEditor(
   addEventListener("keydown", ignoreHover(true), options);
   addEventListener("pointermove", ignoreHover(false), options);
   addEventListener("pointerdown", ignoreHover(false), options);
-  document.fonts.addEventListener("loadingdone", () => view.setMermaidConfig({}), options);
+  const fonts = document.fonts;
+  function onFontsLoaded(event: FontFaceSetLoadEvent) {
+    if (event.fontfaces.some((face) => face.family === "Inter")) view.setMermaidConfig({});
+  }
+  fonts.addEventListener("loadingdone", onFontsLoaded);
   canvas.focus({ preventScroll: true });
 
   return {
     editor,
     setSkin: (next: Skin) => view.setMermaidConfig(themeConfig(next)),
     destroy() {
+      fonts.removeEventListener("loadingdone", onFontsLoaded);
       canvas.removeEventListener("keydown", onCanvasKey, true);
       listeners.abort();
       search.destroy();

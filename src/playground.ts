@@ -1,6 +1,7 @@
 import { toggleDirection } from "./diagrams.ts";
 import { mountEditor } from "./editor.ts";
 import { codeFromHash, nameFromHash, toHash } from "./hash.ts";
+import { importMermaid } from "./paste.ts";
 import { type PresetKey, PRESETS, TYPE_LABELS } from "./samples.ts";
 import { editorThemeCss, type Skin } from "./theme.ts";
 
@@ -40,11 +41,39 @@ export function mountPlayground(root: HTMLElement) {
   const controls = find(".mw-zoom-controls");
   controls.prepend(find<HTMLTemplateElement>("#canvas-controls").content.cloneNode(true));
   controls.append(help);
+  for (const button of controls.querySelectorAll<HTMLButtonElement>("button[title]")) {
+    button.setAttribute("aria-label", button.title);
+    button.removeAttribute("title");
+  }
   for (const type of ["pointerdown", "click", "wheel"]) {
     controls.addEventListener(type, (event) => event.stopPropagation(), { signal });
   }
 
-  find("#keys").addEventListener(
+  const keys = find("#keys");
+  help.setAttribute("aria-keyshortcuts", "?");
+  root.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.isComposing || event.ctrlKey || event.altKey || event.metaKey || event.repeat)
+        return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest("input, textarea, [contenteditable], dialog")
+      )
+        return;
+      if (event.key === "?") {
+        event.preventDefault();
+        event.stopPropagation();
+        keys.togglePopover();
+      } else if (event.key === "Escape" && keys.matches(":popover-open")) {
+        event.preventDefault();
+        event.stopPropagation();
+        keys.hidePopover();
+      }
+    },
+    { capture: true, signal },
+  );
+  keys.addEventListener(
     "toggle",
     (e) => {
       const idle = [help, document.body].includes(document.activeElement as HTMLElement);
@@ -68,9 +97,23 @@ export function mountPlayground(root: HTMLElement) {
     if (graph) {
       const current = graph.direction ?? "TD";
       const horizontal = current === "LR" || current === "RL";
-      direction.title = horizontal ? "Switch to top-down layout" : "Switch to left-to-right layout";
-      direction.setAttribute("aria-label", direction.title);
+      direction.setAttribute(
+        "aria-label",
+        horizontal ? "Switch to top-down layout" : "Switch to left-to-right layout",
+      );
     }
+    const sequence = Boolean(editor.result.sequence);
+    find("#new-entity").textContent = sequence ? "add a participant" : "add an unconnected node";
+    find("#append-entity").textContent = sequence ? "add a message or reply" : "add a child";
+    find("#sibling-entity").textContent = sequence
+      ? "insert a message before this one"
+      : "add a sibling";
+    find("#before-entity").textContent = sequence
+      ? "insert before the selected message"
+      : "insert a node before";
+    find("#connect-entities").textContent = sequence
+      ? "send a message between selected participants"
+      : "connect first selected node to active node";
     const type = editor.result.typeInfo?.id as PresetKey;
     find("#mermaid-preview").textContent = editor.code;
     find("#graph-type").textContent = TYPE_LABELS[type] ?? "Graphs";
@@ -115,7 +158,7 @@ export function mountPlayground(root: HTMLElement) {
         try {
           await navigator.clipboard.writeText(value);
         } catch {
-          showCopyFallback(selector === "#copy" ? "Copy Mermaid" : "Copy link", value);
+          showTransfer(selector === "#copy" ? "Copy Mermaid" : "Copy link", value);
           return;
         }
         button.toggleAttribute("data-copied", true);
@@ -157,13 +200,26 @@ export function mountPlayground(root: HTMLElement) {
 
   const dialog = find<HTMLDialogElement>("#transfer");
   const input = find<HTMLTextAreaElement>("#mermaid-text");
-  function showCopyFallback(title: string, value: string) {
+  const dismiss = find<HTMLButtonElement>("#dismiss-transfer");
+  const load = find<HTMLButtonElement>("#import");
+  const notice = find("#paste-notice");
+  let revision = 0;
+  function showTransfer(title: string, value?: string) {
     showMenu(false);
+    revision++;
+    load.disabled = false;
+    const copying = value !== undefined;
     find("#transfer-title").textContent = title;
-    input.value = value;
+    input.readOnly = copying;
+    input.value = value ?? "";
+    input.placeholder = copying ? "" : "Paste Mermaid to load it automatically";
+    dismiss.textContent = copying ? "Done" : "Cancel";
+    load.hidden = copying;
+    notice.textContent = "";
     dialog.showModal();
     input.select();
   }
+  dismiss.addEventListener("click", () => dialog.close(), { signal });
   dialog.addEventListener(
     "close",
     () => {
@@ -172,37 +228,73 @@ export function mountPlayground(root: HTMLElement) {
     },
     { signal },
   );
-  const paste = find<HTMLButtonElement>("#paste");
-  const notice = find("#paste-notice");
-  let hideNotice: ReturnType<typeof setTimeout> | undefined;
-  function notify(message: string) {
-    clearTimeout(hideNotice);
-    notice.textContent = message;
-    hideNotice = setTimeout(() => {
-      notice.textContent = "";
-    }, 3000);
-  }
-  paste.addEventListener(
-    "click",
-    async () => {
-      paste.disabled = true;
-      notice.textContent = "";
-      try {
-        const code = await navigator.clipboard.readText();
-        const { default: mermaid } = await import("mermaid");
-        const valid = code.trim() && (await mermaid.parse(code, { suppressErrors: true }));
-        if (signal.aborted) return;
-        if (!valid) {
-          notify("Clipboard doesn’t contain valid Mermaid");
-          return;
+  const openPaste = () => showTransfer("Paste Mermaid");
+  find("#paste").addEventListener("click", openPaste, { signal });
+  async function importInput(text: string) {
+    const fromDialog = dialog.open;
+    const before = editor.code;
+    const request = ++revision;
+    const current = () =>
+      !signal.aborted &&
+      dialog.open === fromDialog &&
+      request === revision &&
+      editor.code === before;
+    if (fromDialog) load.disabled = true;
+    let error = "Enter a valid Mermaid flowchart or sequence diagram.";
+    try {
+      const imported = await importMermaid(editor, text, current);
+      if (imported) {
+        if (fromDialog) dialog.close();
+        else {
+          showMenu(false);
+          focusCanvas();
         }
-        editor.setCode(code, "api");
-        restoreFocus();
-      } catch {
-        notify("Couldn’t paste Mermaid. Check clipboard access.");
-      } finally {
-        paste.disabled = false;
+        return;
       }
+    } catch {
+      error = "Couldn’t load this diagram. Check the Mermaid syntax.";
+    } finally {
+      if (request === revision) load.disabled = false;
+    }
+    if (!current()) return;
+    if (!fromDialog) {
+      openPaste();
+      input.value = text;
+    }
+    notice.textContent = error;
+    input.select();
+  }
+  input.addEventListener(
+    "input",
+    (event) => {
+      revision++;
+      load.disabled = false;
+      notice.textContent = "";
+      if ((event as InputEvent).inputType === "insertFromPaste") void importInput(input.value);
+    },
+    { signal },
+  );
+  document.addEventListener(
+    "paste",
+    (event) => {
+      if (
+        event.defaultPrevented ||
+        (event.target instanceof Element &&
+          event.target.closest("input, textarea, [contenteditable]"))
+      )
+        return;
+      const text = event.clipboardData?.getData("text/plain");
+      if (!text || dialog.open) return;
+      event.preventDefault();
+      void importInput(text);
+    },
+    { signal },
+  );
+  find("#transfer form").addEventListener(
+    "submit",
+    (event) => {
+      event.preventDefault();
+      if (!input.readOnly && !load.disabled) void importInput(input.value);
     },
     { signal },
   );
@@ -239,7 +331,6 @@ export function mountPlayground(root: HTMLElement) {
   return {
     destroy() {
       clearTimeout(timer);
-      clearTimeout(hideNotice);
       listeners.abort();
       mounted.destroy();
       palette.remove();

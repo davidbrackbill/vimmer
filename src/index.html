@@ -116,13 +116,7 @@
           <span class="pg-done" aria-label="Copied">✓</span>
         </button>
         <pre id="mermaid-preview" role="tooltip" dir="ltr"></pre>
-        <button
-          type="button"
-          class="mw-zoom-btn"
-          id="paste"
-          aria-label="Paste Mermaid"
-          title="Paste Mermaid"
-        >
+        <button type="button" class="mw-zoom-btn" id="paste" aria-label="Paste Mermaid">
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -136,7 +130,6 @@
             />
           </svg>
         </button>
-        <span id="paste-notice" role="status"></span>
         <button type="button" class="mw-zoom-btn" id="direction" hidden>
           <svg
             viewBox="0 0 24 24"
@@ -156,8 +149,12 @@
         <form method="dialog">
           <label id="transfer-title" for="mermaid-text">Copy Mermaid</label>
           <textarea id="mermaid-text" rows="10" spellcheck="false" autofocus readonly></textarea>
+          <div id="paste-notice" role="alert"></div>
           <div class="transfer-actions">
-            <button class="demo-control">Done</button>
+            <button type="button" class="demo-control" id="dismiss-transfer">Done</button>
+            <button type="submit" class="demo-control demo-control-primary" id="import" hidden>
+              Load diagram
+            </button>
           </div>
         </form>
       </dialog>
@@ -167,28 +164,44 @@
             <div class="site-demo-canvas" id="canvas" aria-label="Diagram"></div>
             <div class="pg-keys" id="keys" popover aria-label="Keybindings">
               <dl>
+                <dt>?</dt>
+                <dd>toggle keybindings</dd>
                 <dt>h j k l</dt>
                 <dd>move between nodes and links</dd>
-                <dt>n</dt>
-                <dd>new node</dd>
+                <dt>w b</dt>
+                <dd>next or previous node</dd>
+                <dt>gg G</dt>
+                <dd>first or last node</dd>
+                <dt>v</dt>
+                <dd>select along a path, retrace to shrink</dd>
+                <dt>o in visual</dt>
+                <dd>switch active end</dd>
+                <dt>*</dt>
+                <dd>select all nodes and links</dd>
+                <dt>+</dt>
+                <dd id="new-entity"></dd>
                 <dt>A o</dt>
-                <dd>add a child</dd>
+                <dd id="append-entity"></dd>
                 <dt>O</dt>
-                <dd>add a sibling</dd>
+                <dd id="sibling-entity"></dd>
                 <dt>I</dt>
-                <dd>insert a node before</dd>
+                <dd id="before-entity"></dd>
                 <dt>i a</dt>
                 <dd>edit label from start or end</dd>
                 <dt>Shift+Enter</dt>
                 <dd>new line in a label</dd>
-                <dt>c, then Enter</dt>
-                <dd>connect to another node</dd>
-                <dt>v</dt>
+                <dt>c</dt>
+                <dd id="connect-entities"></dd>
+                <dt>⌘V / Ctrl+V</dt>
+                <dd>paste Mermaid</dd>
+                <dt>Space</dt>
                 <dd>actions for the selection</dd>
-                <dt>d</dt>
+                <dt>d x</dt>
                 <dd>delete</dd>
                 <dt>/</dt>
                 <dd>search</dd>
+                <dt>n N</dt>
+                <dd>next or previous match</dd>
                 <dt>u, ctrl+r</dt>
                 <dd>undo, redo</dd>
                 <dt>Esc</dt>

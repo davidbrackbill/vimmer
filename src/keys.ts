@@ -1,5 +1,5 @@
-import { MermaidWysiwygEditor } from "@visimer/core";
-import { diagramOf, type Place } from "./diagrams.ts";
+import type { Editor } from "./document.ts";
+import type { Diagram, Place } from "./diagrams.ts";
 import { type Motion, nearest, type Target } from "./spatial.ts";
 
 export interface Press {
@@ -8,7 +8,7 @@ export interface Press {
 }
 
 const PLACES: Record<string, Place> = {
-  n: "alone",
+  "+": "alone",
   o: "child",
   A: "child",
   O: "sibling",
@@ -17,78 +17,121 @@ const PLACES: Record<string, Place> = {
 
 const isMotion = (key: string): key is Motion => ["h", "j", "k", "l"].includes(key);
 
-export function createKeymap(editor: MermaidWysiwygEditor, locate: () => Target[]) {
-  let source: string | undefined;
+function step(diagram: Diagram, targets: Target[], from: string | undefined, key: string) {
+  if (!from) return diagram.root;
+  if (isMotion(key)) return nearest(targets, from, key);
+  const link = diagram.links.find((l) => l.id === from);
+  if (link) return key === "w" ? link.target : link.source;
+  const index = diagram.nodes.findIndex((n) => n.id === from);
+  return diagram.nodes[index + (key === "w" ? 1 : -1)]?.id;
+}
 
-  function add(place: Place, selected: string | undefined): Press {
-    const scratch = new MermaidWysiwygEditor({ code: editor.code });
-    const created = diagramOf(scratch.result)!.add(scratch, place, selected);
-    if (!created) return {};
-    editor.setCode(scratch.code, "canvas");
-    editor.setSelection([created], "canvas");
-    return { edit: created };
+function advance(path: string[], next: string, visual: boolean) {
+  const index = path.indexOf(next);
+  if (!visual) path.length = 0;
+  else if (index >= 0) path.length = index;
+  path.push(next);
+}
+
+export function createKeymap(editor: Editor, locate: () => Target[]) {
+  let visual = false;
+  let waitingForG = false;
+
+  function reset() {
+    visual = false;
+    waitingForG = false;
   }
 
+  editor.on("change", reset);
+
   function press(key: string): Press | null {
-    const diagram = diagramOf(editor.result);
+    const { diagram } = editor;
     if (!diagram) return null;
     const isNode = (id: string) => diagram.nodes.some((n) => n.id === id);
-    if (source && !isNode(source)) source = undefined;
+    const path = [...editor.selection];
+    const selected = path.at(-1);
+    const node = selected && isNode(selected) ? selected : undefined;
+    const secondG = waitingForG;
+    waitingForG = false;
 
     if (key === "u" || key === "ctrl+r") {
+      reset();
       if (key === "u") editor.undo();
       else editor.redo();
       return {};
     }
-    if (key === "Escape") {
-      source = undefined;
+    if (key === "Escape" || (visual && key === "v")) {
+      reset();
+      if (selected) editor.setSelection([selected], "canvas");
+      return {};
+    }
+    if (key === "v" || key === "*") {
+      if (key === "*") reset();
+      const ids = key === "*" ? [...diagram.nodes, ...diagram.links].map((item) => item.id) : path;
+      if (!ids.length && diagram.root) ids.push(diagram.root);
+      visual = ids.length > 0;
+      editor.setSelection(ids, "canvas");
+      return {};
+    }
+    if (visual && key === "o") {
+      editor.setSelection(path.reverse(), "canvas");
       return {};
     }
 
-    const [selected, ...others] = editor.selection;
-    if (others.length) return null;
-    const node = selected && isNode(selected) ? selected : undefined;
-
-    if (isMotion(key)) {
-      const next = selected ? nearest(locate(), selected, key) : diagram.root;
-      if (next) editor.setSelection([next], "canvas");
+    if (key === "g" && !secondG) {
+      waitingForG = true;
+      return {};
+    }
+    if (secondG && key !== "g") return {};
+    if (key === "g" || key === "G" || isMotion(key) || key === "w" || key === "b") {
+      let next: string | undefined;
+      if (key === "g") next = diagram.nodes[0]?.id;
+      else if (key === "G") next = diagram.nodes.at(-1)?.id;
+      else next = step(diagram, isMotion(key) ? locate() : [], selected, key);
+      if (next) advance(path, next, visual);
+      editor.setSelection(path, "canvas");
       return {};
     }
 
-    if (key === "Enter") {
-      if (source && node) {
-        if (node !== source) editor.dispatch(diagram.connect(source, node));
-        source = undefined;
+    if ((key === "x" || key === "d") && selected) {
+      const back = diagram.back(selected);
+      reset();
+      editor.deleteEntities(path, "canvas");
+      editor.setSelection(back && !path.includes(back) ? [back] : [], "canvas");
+      return {};
+    }
+    if (key === "c") {
+      const source = path.find(isNode);
+      if (source && node && source !== node) {
+        editor.dispatch(diagram.connect(source, node));
+        reset();
         editor.setSelection([node], "canvas");
-      }
+      } else if (node) visual = true;
       return {};
     }
+    if (visual || path.length > 1) return null;
 
     const place = PLACES[key];
-    if (place) return add(place, selected);
+    if (place) return { edit: editor.add(place, selected) };
 
     if (!selected || (!node && !diagram.links.some((l) => l.id === selected))) return null;
     if (key === "i") return { edit: selected, caret: "start" };
     if (key === "a") return { edit: selected, caret: "end" };
 
-    if (key === "d") {
-      const back = diagram.back(selected);
-      editor.deleteEntities([selected], "canvas");
-      if (back) editor.setSelection([back], "canvas");
-      return {};
-    }
-
-    if (key === "c" && node) {
-      source = node;
-      return {};
-    }
     return null;
   }
 
   return {
     press,
-    get source() {
-      return source;
+    reset,
+    jump(id: string, from: readonly string[] = editor.selection) {
+      waitingForG = false;
+      const path = [...from];
+      advance(path, id, visual);
+      editor.setSelection(path, "canvas");
+    },
+    get visual() {
+      return visual;
     },
   };
 }

@@ -1,7 +1,6 @@
-import type { MermaidWysiwygEditor } from "@visimer/core";
+import type { Editor } from "./document.ts";
 import type { MermaidCanvasView } from "@visimer/dom";
-import { diagramOf } from "./diagrams.ts";
-import { matches, panToward } from "./search.ts";
+import { matches, panToward, repeatIndex } from "./search.ts";
 import type { Target } from "./spatial.ts";
 
 interface Viewport {
@@ -14,9 +13,10 @@ interface Viewport {
 export function createSearch(
   bar: HTMLElement,
   canvas: HTMLElement,
-  editor: MermaidWysiwygEditor,
+  editor: Editor,
   view: MermaidCanvasView,
   locate: () => Target[],
+  jump: (id: string, from?: readonly string[]) => void,
 ) {
   const input = bar.querySelector("input")!;
   const viewport = view as unknown as Viewport;
@@ -25,13 +25,14 @@ export function createSearch(
   let before: { selection: string[]; x: number; y: number; moved: boolean };
   let found: string[] = [];
   let index = 0;
+  let query = "";
 
   function moveTo(x: number, y: number, moved: boolean) {
     Object.assign(viewport, { zoomTx: x, zoomTy: y, hasUserView: moved });
     viewport.applyViewTransform();
   }
 
-  function show() {
+  function show(from: readonly string[] = before.selection) {
     const id = found[index];
     if (!id) {
       moveTo(before.x, before.y, before.moved);
@@ -41,7 +42,7 @@ export function createSearch(
     const target = locate().find((t) => t.id === id);
     const pan = target && panToward(target, canvas.getBoundingClientRect());
     if (pan) moveTo(viewport.zoomTx + pan.dx, viewport.zoomTy + pan.dy, true);
-    editor.setSelection([id], "canvas");
+    jump(id, from);
   }
 
   function close() {
@@ -52,7 +53,7 @@ export function createSearch(
   input.addEventListener(
     "input",
     () => {
-      found = matches(diagramOf(editor.result)!, input.value);
+      found = editor.diagram ? matches(editor.diagram, input.value) : [];
       index = 0;
       show();
     },
@@ -71,6 +72,7 @@ export function createSearch(
         found = [];
         show();
       }
+      if (e.key === "Enter" && found.length) query = input.value;
       if (e.key === "Enter" || e.key === "Escape") return close();
       if (!found.length) return;
       index = (index + (next ? 1 : found.length - 1)) % found.length;
@@ -81,6 +83,14 @@ export function createSearch(
   input.addEventListener("blur", () => (bar.hidden = true), { signal });
 
   return {
+    repeat(backward: boolean) {
+      const { diagram } = editor;
+      if (!query || !diagram) return;
+      found = matches(diagram, query);
+      if (!found.length) return;
+      index = repeatIndex(found, editor.selection.at(-1), backward);
+      show(editor.selection);
+    },
     open() {
       const { zoomTx: x, zoomTy: y, hasUserView: moved } = viewport;
       before = { selection: [...editor.selection], x, y, moved };
