@@ -26,6 +26,7 @@ a:active {
 .site-demo-canvas.mw-canvas {
   position: absolute;
   inset: 0;
+  padding-top: 76px;
 }
 
 :root {
@@ -272,10 +273,9 @@ a:active {
   .visimer-editor .site-demo-canvas .mw-popover {
     position: fixed;
     z-index: 26;
-    top: 29px !important;
+    top: var(--corner) !important;
     left: auto !important;
     right: 158px;
-    transform: translateY(-50%);
   }
 }
 
@@ -334,16 +334,16 @@ a:active {
   outline: none;
 }
 
-.site-demo-canvas :is(.mw-popover-btn, .mw-popover-cell)[data-key] {
+.site-demo-canvas :is(.mw-popover-btn, .mw-popover-cell[data-key]) {
   position: relative;
   padding-bottom: 15px;
 }
 
-.site-demo-canvas .mw-popover-btn[data-key] {
+.site-demo-canvas .mw-popover-btn {
   height: 42px;
 }
 
-.site-demo-canvas [data-key]::after {
+.site-demo-canvas :is([data-key], .mw-popover:not(:has(> [data-key])))::after {
   content: attr(data-key);
   position: absolute;
   inset: auto 0 2px;
@@ -352,6 +352,16 @@ a:active {
     600 10px "JetBrains Mono",
     monospace;
   color: var(--base0b);
+  pointer-events: none;
+}
+
+.site-demo-canvas .mw-popover:not(:has(> [data-key]))::after {
+  content: "space";
+  bottom: 6px;
+}
+
+.site-demo-canvas .mw-popover:has(.mw-popover-cell[data-key])::after {
+  content: "esc";
 }
 
 #direction[hidden] {
@@ -461,6 +471,9 @@ a:active {
   font-size: 13px;
 }
 @media (max-width: 720px) {
+  .site-demo-canvas.mw-canvas {
+    padding-top: 108px;
+  }
   .pg-logo svg {
     width: 20px;
     height: 20px;

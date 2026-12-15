@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { MermaidWysiwygEditor } from "@visimer/core";
 import { codeFromHash, encodeCode, nameFromHash, toHash } from "../src/hash.ts";
 import { type PresetKey, PRESETS } from "../src/samples.ts";
+import { fitBelow } from "../src/spatial.ts";
 
 describe("share links", () => {
   test("source survives the trip through the URL", () => {
@@ -72,6 +73,16 @@ describe("flowchart direction", () => {
     const editor = new MermaidWysiwygEditor({ code: PRESETS.sequence });
     toggleDirection(editor);
     expect(editor.code).toBe(PRESETS.sequence);
+  });
+});
+
+describe("fitting the diagram", () => {
+  test("a tall diagram shrinks to stay below the palette", () => {
+    expect(fitBelow(76, 720, 1232, 0.54)).toEqual({ scale: 0.5, y: 76 });
+  });
+
+  test("a short diagram keeps its size and stays centered", () => {
+    expect(fitBelow(76, 720, 200, 2)).toEqual({ scale: 2, y: 160 });
   });
 });
 

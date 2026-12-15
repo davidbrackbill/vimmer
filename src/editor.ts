@@ -1,10 +1,10 @@
 import { MermaidCanvasView } from "@visimer/dom";
 import type { MermaidConfig } from "mermaid";
 import { Editor } from "./document.ts";
-import { createSearch } from "./find.ts";
+import { createSearch, type Viewport } from "./find.ts";
 import { createKeymap, type Press } from "./keys.ts";
 import { createMenu } from "./popover.ts";
-import type { Target } from "./spatial.ts";
+import { fitBelow, type Target } from "./spatial.ts";
 import { themeConfig } from "./theme.ts";
 
 function lazyMermaid() {
@@ -66,6 +66,22 @@ function insert({ edit, caret }: Press, view: MermaidCanvasView) {
   else selection.collapseToEnd();
 }
 
+class Canvas extends MermaidCanvasView {
+  override fitView() {
+    super.fitView();
+    const view = this as unknown as Viewport & { container: HTMLElement };
+    const { container, svgSize } = view;
+    if (!svgSize || !container.clientHeight) return;
+    const top = parseFloat(getComputedStyle(container).paddingTop);
+    const { scale, y } = fitBelow(top, container.clientHeight, svgSize.height, view.zoomScale);
+    view.zoomTx = (container.clientWidth - svgSize.width * scale) / 2;
+    view.zoomTy = y;
+    view.zoomScale = scale;
+    view.applyViewTransform();
+    view.updatePopover();
+  }
+}
+
 export function mountEditor(
   canvas: HTMLElement,
   searchBar: HTMLElement,
@@ -77,7 +93,7 @@ export function mountEditor(
   editor.on("change", ({ origin }) => {
     if (origin === "api") selectRoot = true;
   });
-  const view = new MermaidCanvasView({
+  const view = new Canvas({
     editor,
     container: canvas,
     mermaid: lazyMermaid(),

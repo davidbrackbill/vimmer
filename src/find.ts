@@ -3,11 +3,14 @@ import type { MermaidCanvasView } from "@visimer/dom";
 import { matches, panToward, repeatIndex } from "./search.ts";
 import type { Target } from "./spatial.ts";
 
-interface Viewport {
+export interface Viewport {
+  zoomScale: number;
   zoomTx: number;
   zoomTy: number;
   hasUserView: boolean;
+  svgSize: { width: number; height: number } | null;
   applyViewTransform(): void;
+  updatePopover(): void;
 }
 
 export function createSearch(
