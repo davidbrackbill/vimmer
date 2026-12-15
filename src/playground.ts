@@ -3,7 +3,6 @@ import { isTyping, listen, take } from "./dom.ts";
 import { mountEditor } from "./editor.ts";
 import { codeFromHash, nameFromHash, toHash } from "./hash.ts";
 import { type PresetKey, PRESETS } from "./samples.ts";
-import { editorThemeCss } from "./theme.ts";
 import { createTransfer } from "./transfer.ts";
 
 const URL_DELAY = 400;
@@ -16,12 +15,6 @@ export function mountPlayground(root: HTMLElement) {
   const { signal } = listeners;
   const on = listen(signal);
   const capture = listen(signal, true);
-
-  const palette = document.createElement("style");
-  if (import.meta.hot) {
-    palette.textContent = editorThemeCss();
-    document.head.append(palette);
-  }
 
   const { editor, view } = mountEditor(
     find("#canvas"),
@@ -145,7 +138,6 @@ export function mountPlayground(root: HTMLElement) {
     destroy() {
       clearTimeout(timer);
       listeners.abort();
-      palette.remove();
     },
   };
 }

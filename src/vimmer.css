@@ -1,4 +1,4 @@
-/* Copied and trimmed from Visimer's website playground. See visimer.LICENSE. */
+/* Derived from Visimer's website playground. See visimer.LICENSE. */
 
 * {
   box-sizing: border-box;
@@ -6,8 +6,8 @@
 
 body {
   margin: 0;
-  background: #080a06;
-  font-family: "Inter", sans-serif;
+  background: var(--paper);
+  font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -21,9 +21,7 @@ a:active {
   color: var(--base0b);
 }
 
-/* the package injects `.mw-canvas { position: relative }` after this sheet,
-   so the fill-the-pane positioning must out-rank it */
-.site-demo-canvas.mw-canvas {
+#canvas {
   position: absolute;
   inset: 0;
   padding-top: 76px;
@@ -31,114 +29,130 @@ a:active {
 
 :root {
   color-scheme: dark;
+  --paper: #080a06;
+  --base00: #20271a;
+  --base01: #293222;
+  --base02: #3c4a25;
+  --base03: #8c997f;
+  --base04: #a6b399;
+  --base05: #d6ddcd;
+  --base06: #f4f8ea;
+  --base07: #fafcf6;
+  --base08: #f3a59f;
+  --base0a: #e9d16f;
+  --base0b: #c7ff00;
+  --border: color-mix(in srgb, var(--base01) 80%, var(--base03));
+  --accent-hover: color-mix(in srgb, var(--base0b) 85%, var(--base07));
+  --accent-press: color-mix(in srgb, var(--base0b) 90%, var(--base00));
+  --focus-ring: var(--base0b);
+  --sans: "Inter", sans-serif;
+  --mono: "JetBrains Mono", monospace;
+  --shadow: 0 6px 24px #0004;
+  --corner: 12px;
+  --control-height: 34px;
 }
-:where(.visimer-editor) :focus-visible {
+:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
-.visimer-editor ::selection {
+::selection {
   background: var(--base0b);
   color: var(--paper);
 }
-.visimer-editor {
-  --paper: #080a06;
-  --focus-ring: var(--base0b);
+#app {
   position: relative;
-  background: var(--paper);
-  color: var(--base06);
-  --corner: 12px;
-  --control-height: 34px;
   height: 100dvh;
-  --pg-border: color-mix(in srgb, var(--base01) 80%, var(--base03));
-  --demo-selected-hover: color-mix(in srgb, var(--base0b) 85%, var(--base07));
-  --demo-selected-press: color-mix(in srgb, var(--base0b) 90%, var(--base00));
+  color: var(--base06);
 }
-.demo-control {
-  border: 1px solid var(--pg-border);
-  border-radius: 8px;
+.control,
+header,
+#samples-menu,
+#keys,
+#search,
+#transfer,
+#mermaid-preview {
+  border: 1px solid var(--border);
   background: var(--base00);
+}
+.control {
+  border-radius: 8px;
   color: var(--base05);
-  font:
-    600 11.5px "Inter",
-    sans-serif;
+  font: 600 11.5px var(--sans);
   padding: 5px 11px;
   cursor: pointer;
 }
-.demo-control:hover {
+.control:hover {
   border-color: var(--base0b);
   background: var(--base01);
   color: var(--base0b);
 }
-.demo-control:active {
+.control:active {
   background: var(--base02);
 }
-.demo-control.demo-control-primary {
+.control.primary {
   border-color: var(--base0b);
   background: var(--base0b);
   color: var(--base00);
 }
-.demo-control.demo-control-primary:hover {
-  background: var(--demo-selected-hover);
+.control.primary:hover {
+  background: var(--accent-hover);
 }
-.demo-control.demo-control-primary:active {
-  background: var(--demo-selected-press);
+.control.primary:active {
+  background: var(--accent-press);
 }
-.visimer-editor .demo-control:focus-visible {
+.control:focus-visible {
   outline-offset: -3px;
 }
-.demo-control.demo-control-primary:focus-visible {
+.control.primary:focus-visible {
   --focus-ring: var(--base00);
 }
-.visimer-editor .site-demo-canvas {
+#canvas {
   background-color: var(--base00);
   --mw-chrome-bg: var(--base00);
   --mw-chrome-fg: var(--base0b);
   --mw-chrome-dim: var(--base05);
-  --mw-chrome-border: var(--pg-border);
+  --mw-chrome-border: var(--border);
   --mw-chrome-hover: var(--base01);
 }
-.visimer-editor
-  .site-demo-canvas
+#canvas
   :is(.mw-zoom-btn, .mw-popover-btn, .mw-popover-cell, .mw-plus-menu button):active:not(.danger) {
   background: var(--base02);
 }
-.visimer-editor .site-demo-canvas :is(.mw-popover-btn.active, .mw-lifeline-plus) {
+#canvas :is(.mw-popover-btn.active, .mw-lifeline-plus) {
   background: var(--base0b);
   color: var(--base00);
   --focus-ring: var(--base00);
 }
-.visimer-editor .site-demo-canvas :is(.mw-popover-btn.active, .mw-lifeline-plus):focus-visible {
+#canvas :is(.mw-popover-btn.active, .mw-lifeline-plus):focus-visible {
   outline-offset: -3px;
 }
-.visimer-editor .site-demo-canvas .mw-popover-cell.selected {
+#canvas .mw-popover-cell.selected {
   border-color: var(--base0b);
 }
-.visimer-playground-menu,
-.pg-keys,
+#samples-menu,
+#keys,
 #mermaid-preview {
-  border: 1px solid var(--pg-border);
   border-radius: 10px;
-  background: var(--base00);
 }
-.visimer-playground-menu {
+#samples-menu {
   position: fixed;
   inset: calc(var(--corner) + var(--control-height) + 6px) var(--corner) auto auto;
   margin: 0;
   min-width: 170px;
-  box-shadow: 0 6px 24px #0004;
+  box-shadow: var(--shadow);
   padding: 5px;
 }
-.visimer-playground-menu:popover-open {
+#samples-menu:popover-open {
   display: flex;
   flex-direction: column;
 }
-.visimer-playground-menu .demo-control {
+#samples-menu .control {
   border-color: transparent;
   text-align: left;
   font-size: 13px;
 }
-.pg-title,
-.pg-controls {
+header,
+.toolbar {
   position: absolute;
   top: var(--corner);
   z-index: 30;
@@ -148,21 +162,19 @@ a:active {
   border-radius: 9px;
   box-shadow: 0 2px 10px #0003;
 }
-.pg-title {
+header {
   left: var(--corner);
   gap: 8px;
   padding: 0 11px 0 7px;
-  background: var(--base00);
-  border: 1px solid var(--pg-border);
 }
-.pg-brand {
+h1 {
   margin: 0;
   font-weight: 600;
   letter-spacing: -0.02em;
   font-size: 15.5px;
 }
 
-.pg-controls {
+.toolbar {
   right: var(--corner);
 }
 #share {
@@ -178,30 +190,30 @@ a:active {
   border-left-color: #0003;
 }
 #samples:has(+ :popover-open) {
-  background: var(--demo-selected-press);
+  background: var(--accent-press);
 }
-.pg-logo {
+.logo {
   display: grid;
   place-items: center;
 }
 
-.pg-done,
-[data-copied] .pg-idle {
+.done,
+[data-copied] .idle {
   display: none;
 }
 
-[data-copied] .pg-done {
+[data-copied] .done {
   display: inline;
 }
 
-.pg-preview {
+main {
   container-type: inline-size;
   background: var(--base01);
   position: relative;
   height: 100%;
 }
 
-.pg-keys {
+#keys {
   inset: auto 10px 46px auto;
   margin: 0;
   padding: 10px 14px;
@@ -209,23 +221,23 @@ a:active {
   font-size: 12.5px;
 }
 
-.pg-keys dl {
+#keys dl {
   display: grid;
   grid-template-columns: auto auto;
   gap: 5px 16px;
   margin: 0;
 }
 
-.pg-keys dt {
+#keys dt {
   color: var(--base0b);
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--mono);
 }
 
-.pg-keys dd {
+#keys dd {
   margin: 0;
 }
 
-.pg-search {
+#search {
   position: absolute;
   left: 10px;
   bottom: 10px;
@@ -234,35 +246,31 @@ a:active {
   align-items: center;
   gap: 2px;
   padding: 4px 8px;
-  border: 1px solid var(--pg-border);
   border-radius: 7px;
-  background: var(--base00);
   color: var(--base05);
-  font:
-    500 13px "JetBrains Mono",
-    monospace;
+  font: 500 13px var(--mono);
 }
 
-.pg-search[hidden] {
+#search[hidden] {
   display: none;
 }
 
-.pg-search input {
+#search input {
   width: 24ch;
   border: 0;
-  outline: none !important;
+  outline: none;
   background: transparent;
   color: inherit;
   font: inherit;
 }
 
-.visimer-editor .site-demo-canvas .mw-popover {
+#canvas .mw-popover {
   top: 64px !important;
   left: 10px !important;
   transform: none;
 }
 
-.visimer-editor .site-demo-canvas .mw-popover-panel {
+#canvas .mw-popover-panel {
   top: calc(100% + 6px);
   bottom: auto;
   left: 0;
@@ -270,7 +278,7 @@ a:active {
 }
 
 @media (min-width: 721px) {
-  .visimer-editor .site-demo-canvas .mw-popover {
+  #canvas .mw-popover {
     position: fixed;
     z-index: 26;
     top: var(--corner) !important;
@@ -279,7 +287,7 @@ a:active {
   }
 }
 
-.visimer-editor .site-demo-canvas {
+#canvas {
   & :is([data-mw-entity]:hover, [data-mw-entity].mw-selected, [data-mw-entity].mw-connect-source),
   & [data-mw-hit-overlay]:hover + [data-mw-entity] {
     filter: none !important;
@@ -299,7 +307,7 @@ a:active {
     :is([data-mw-entity]:hover, .mw-selected, .mw-connect-source)
     > :is(.label-container, .outer-path)
     path {
-    stroke: color-mix(in srgb, var(--base0b) 70%, var(--pg-border)) !important;
+    stroke: color-mix(in srgb, var(--base0b) 70%, var(--border)) !important;
     stroke-width: var(--highlight-width, 2px) !important;
   }
 
@@ -326,50 +334,48 @@ a:active {
     --highlight-width: 1px;
   }
 }
-.site-demo-canvas[data-keyboard] :is([data-mw-entity], [data-mw-entity] *, [data-mw-hit-overlay]) {
+#canvas[data-keyboard] :is([data-mw-entity], [data-mw-entity] *, [data-mw-hit-overlay]) {
   pointer-events: none !important;
 }
 
-.visimer-editor .site-demo-canvas:focus-visible {
+#canvas:focus-visible {
   outline: none;
 }
 
-.site-demo-canvas :is(.mw-popover-btn, .mw-popover-cell[data-key]) {
+#canvas :is(.mw-popover-btn, .mw-popover-cell[data-key]) {
   position: relative;
   padding-bottom: 15px;
 }
 
-.site-demo-canvas .mw-popover-btn {
+#canvas .mw-popover-btn {
   height: 42px;
 }
 
-.site-demo-canvas :is([data-key], .mw-popover:not(:has(> [data-key])))::after {
+#canvas :is([data-key], .mw-popover:not(:has(> [data-key])))::after {
   content: attr(data-key);
   position: absolute;
   inset: auto 0 2px;
   text-align: center;
-  font:
-    600 10px "JetBrains Mono",
-    monospace;
+  font: 600 10px var(--mono);
   color: var(--base0b);
   pointer-events: none;
 }
 
-.site-demo-canvas .mw-popover:not(:has(> [data-key]))::after {
+#canvas .mw-popover:not(:has(> [data-key]))::after {
   content: "space";
   bottom: 6px;
 }
 
-.site-demo-canvas .mw-popover:has(.mw-popover-cell[data-key])::after {
+#canvas .mw-popover:has(.mw-popover-cell[data-key])::after {
   content: "esc";
 }
 
-.visimer-editor:not([data-diagram="flowchart"]) #direction,
-.visimer-editor:not([data-diagram="sequence"]) [data-for="sequence"],
-.visimer-editor[data-diagram="sequence"] [data-for="flowchart"] {
+#app:not([data-diagram="flowchart"]) #direction,
+#app:not([data-diagram="sequence"]) [data-for="sequence"],
+#app[data-diagram="sequence"] [data-for="flowchart"] {
   display: none;
 }
-.site-demo-canvas .mw-zoom-controls {
+#canvas .mw-zoom-controls {
   align-items: center;
   flex-wrap: nowrap;
   gap: 4px;
@@ -397,7 +403,7 @@ a:active {
     monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  box-shadow: 0 6px 24px #0004;
+  box-shadow: var(--shadow);
 }
 #copy:focus-visible + #mermaid-preview {
   display: block;
@@ -410,11 +416,8 @@ a:active {
 }
 #transfer {
   width: min(32rem, 92vw);
-  background: var(--base00);
   color: var(--base06);
-  border: 1px solid var(--pg-border);
   border-radius: 12px;
-  color-scheme: dark;
 }
 #transfer::backdrop {
   background: rgb(0 0 0 / 60%);
@@ -427,7 +430,7 @@ a:active {
   resize: vertical;
   background: var(--base01);
   color: inherit;
-  border: 1px solid var(--pg-border);
+  border: 1px solid var(--border);
   border-radius: 6px;
   font: 16px/1.4 monospace;
 }
@@ -439,10 +442,10 @@ a:active {
   color: var(--base08);
   font-size: 13px;
 }
-.site-demo-canvas .mw-zoom-btn:not(#copy) {
+#canvas .mw-zoom-btn:not(#copy) {
   position: relative;
 }
-.site-demo-canvas .mw-zoom-btn:not(#copy):is(:hover, :focus-visible)::after {
+#canvas .mw-zoom-btn:not(#copy):is(:hover, :focus-visible)::after {
   content: attr(aria-label);
   pointer-events: none;
   position: absolute;
@@ -450,16 +453,14 @@ a:active {
   right: 0;
   width: max-content;
   padding: 6px 9px;
-  border: 1px solid var(--pg-border);
+  border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--base00);
   color: var(--base05);
   box-shadow: 0 4px 12px #0004;
-  font:
-    500 12px/1.4 "Inter",
-    sans-serif;
+  font: 500 12px/1.4 var(--sans);
 }
-.site-demo-canvas :is(#paste, #direction)::after {
+#canvas :is(#paste, #direction)::after {
   left: 0;
   right: auto;
 }
@@ -473,30 +474,30 @@ a:active {
   font-size: 13px;
 }
 @media (max-width: 720px) {
-  .site-demo-canvas.mw-canvas {
+  #canvas {
     padding-top: 108px;
   }
-  .pg-logo svg {
+  .logo svg {
     width: 20px;
     height: 20px;
   }
-  .pg-brand {
+  h1 {
     font-size: 14px;
   }
-  .site-demo-canvas .mw-zoom-controls {
+  #canvas .mw-zoom-controls {
     right: 8px;
     bottom: 8px;
   }
-  .site-demo-canvas .mw-zoom-btn {
+  #canvas .mw-zoom-btn {
     width: 32px;
     height: 32px;
     border-radius: 7px;
   }
-  .site-demo-canvas .mw-zoom-btn svg {
+  #canvas .mw-zoom-btn svg {
     width: 15px;
     height: 15px;
   }
-  .visimer-editor .site-demo-canvas .mw-popover {
+  #canvas .mw-popover {
     zoom: 0.84;
   }
   #samples-menu button {
@@ -504,16 +505,16 @@ a:active {
   }
 }
 @container (max-width: 340px) {
-  .site-demo-canvas .mw-zoom-controls {
+  #canvas .mw-zoom-controls {
     gap: 3px;
     right: 6px;
   }
-  .site-demo-canvas .mw-zoom-btn {
+  #canvas .mw-zoom-btn {
     max-width: 12cqw;
   }
 }
 
-.site-demo-canvas[data-mode]::after {
+#canvas[data-mode]::after {
   content: attr(data-mode);
   position: absolute;
   bottom: 10px;
@@ -523,16 +524,14 @@ a:active {
   border-radius: 6px;
   background: var(--base0b);
   color: var(--base00);
-  font:
-    600 12px "JetBrains Mono",
-    monospace;
+  font: 600 12px var(--mono);
   pointer-events: none;
 }
 
-.site-demo-canvas .mw-visual-cursor {
+#canvas .mw-visual-cursor {
   stroke-dasharray: 5 3;
 }
 
-.site-demo-canvas[data-mode]:has(~ .pg-search:not([hidden]))::after {
+#canvas[data-mode]:has(~ #search:not([hidden]))::after {
   bottom: 48px;
 }

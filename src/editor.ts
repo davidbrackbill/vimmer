@@ -39,7 +39,7 @@ export function mountEditor(
     panZoom: true,
     debounceMs: 80,
     accentColor: "var(--base0b)",
-    mermaidConfig: themeConfig(),
+    mermaidConfig: themeConfig(getComputedStyle(canvas)),
   });
 
   const keys = createKeymap(editor, () => view.targets());

@@ -16,10 +16,10 @@
     <link rel="stylesheet" href="./vimmer.css" />
   </head>
   <body>
-    <div id="app" class="visimer-editor">
-      <header class="pg-title">
+    <div id="app">
+      <header>
         <a
-          class="pg-logo"
+          class="logo"
           href="https://visimer.com"
           target="_blank"
           rel="noopener noreferrer"
@@ -47,7 +47,7 @@
             />
           </svg>
         </a>
-        <h1 class="pg-brand">
+        <h1>
           <a
             href="https://github.com/davidbrackbill/vimmer"
             target="_blank"
@@ -58,28 +58,22 @@
           </a>
         </h1>
       </header>
-      <div class="pg-controls">
-        <button type="button" class="demo-control demo-control-primary" id="share">
-          <span class="pg-idle">↗ Share</span><span class="pg-done">Link copied</span>
+      <div class="toolbar">
+        <button type="button" class="control primary" id="share">
+          <span class="idle">↗ Share</span><span class="done">Link copied</span>
         </button>
         <button
           type="button"
-          class="demo-control demo-control-primary"
+          class="control primary"
           id="samples"
           aria-label="Choose a sample diagram"
           popovertarget="samples-menu"
         >
           ▾
         </button>
-        <div
-          id="samples-menu"
-          role="group"
-          aria-label="Sample diagrams"
-          class="visimer-playground-menu"
-          popover
-        >
-          <button type="button" class="demo-control" data-sample="flowchart">Flowchart</button>
-          <button type="button" class="demo-control" data-sample="sequence">Sequence</button>
+        <div id="samples-menu" role="group" aria-label="Sample diagrams" popover>
+          <button type="button" class="control" data-sample="flowchart">Flowchart</button>
+          <button type="button" class="control" data-sample="sequence">Sequence</button>
         </div>
       </div>
       <template id="canvas-controls">
@@ -91,7 +85,7 @@
           aria-describedby="mermaid-preview"
         >
           <svg
-            class="pg-idle"
+            class="idle"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -101,7 +95,7 @@
             <rect x="8" y="8" width="13" height="13" rx="2" />
             <path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1" />
           </svg>
-          <span class="pg-done" aria-label="Copied">✓</span>
+          <span class="done" aria-label="Copied">✓</span>
         </button>
         <pre id="mermaid-preview" role="tooltip" dir="ltr"></pre>
         <button type="button" class="mw-zoom-btn" id="paste" aria-label="Paste Mermaid">
@@ -148,16 +142,14 @@
           <textarea id="mermaid-text" rows="10" spellcheck="false" autofocus readonly></textarea>
           <div id="paste-notice" role="alert"></div>
           <div class="transfer-actions">
-            <button type="submit" class="demo-control" id="dismiss-transfer">Done</button>
-            <button type="submit" class="demo-control demo-control-primary" id="import" hidden>
-              Load diagram
-            </button>
+            <button type="submit" class="control" id="dismiss-transfer">Done</button>
+            <button type="submit" class="control primary" id="import" hidden>Load diagram</button>
           </div>
         </form>
       </dialog>
-      <main class="pg-preview">
-        <div class="site-demo-canvas" id="canvas" aria-label="Diagram"></div>
-        <div class="pg-keys" id="keys" popover aria-label="Keybindings">
+      <main>
+        <div id="canvas" aria-label="Diagram"></div>
+        <div id="keys" popover aria-label="Keybindings">
           <dl>
             <dt>?</dt>
             <dd>toggle keybindings</dd>
@@ -218,7 +210,7 @@
             <dd>back to normal mode</dd>
           </dl>
         </div>
-        <label class="pg-search" id="search" hidden>
+        <label id="search" hidden>
           /<input aria-label="Search diagram" autocomplete="off" spellcheck="false" />
         </label>
       </main>

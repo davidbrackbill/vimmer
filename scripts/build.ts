@@ -1,5 +1,3 @@
-import { editorThemeCss } from "../src/theme.ts";
-
 const FIRST_RENDER = /\/(mermaid\.core|flowDiagram-\w+|dagre-[A-Z0-9]+)\.mjs$/;
 
 const { metafile } = await Bun.build({
@@ -23,8 +21,7 @@ const page = "dist-web/index.html";
 const html = await Bun.file(page).text();
 const stylesheet = html.match(/<link rel="stylesheet"[^>]*href="\.\/([^"]+\.css)"[^>]*>/);
 if (!stylesheet) throw new Error("Missing bundled stylesheet");
-const css = await Bun.file(`dist-web/${stylesheet[1]}`).text();
-const style = `<style>${css}${editorThemeCss()}</style>`;
+const style = `<style>${await Bun.file(`dist-web/${stylesheet[1]}`).text()}</style>`;
 const links = [...needed]
   .filter((name) => !html.includes(name))
   .map((name) => `<link rel="modulepreload" crossorigin href="${name}">`);

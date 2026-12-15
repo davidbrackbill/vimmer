@@ -34,8 +34,8 @@ canvas accounts for at most 9% of initial compressed JavaScript.
 
 ## Where integration is fragile
 
-- Search saves and restores private translation fields in `search-box.ts`, and
-  `editor.ts` overrides `fitView` to keep the diagram below the palette.
+- `canvas.ts` saves and restores private translation fields for search and
+  overrides `fitView` to keep the diagram below the palette.
   Public pan and restore methods would remove this dependency.
 - Palette shortcuts depend on button titles and CSS classes. The view toggles
   an open panel closed when a different panel is requested. Vimmer handles
