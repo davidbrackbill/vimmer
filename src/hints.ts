@@ -44,7 +44,6 @@ export function hintsFor(
   const link = linkById.has(selected);
   const move: Group = {
     "h j k l": "move",
-    "w b": link && "to its end, start",
     "/": "search",
     "n N": searched && "next, previous match",
   };
@@ -67,9 +66,9 @@ export function hintsFor(
   const flow = diagram.kind === "flowchart";
   const add: Group = flow
     ? {
-        "o A": node && "add a child",
-        s: node && diagram.back(selected) && "add a sibling",
-        I: node && "insert a node before",
+        "o A": node && "add child",
+        s: node && diagram.back(selected) && "add sibling",
+        I: node && "insert parent",
         O: "add node",
       }
     : {
