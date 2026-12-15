@@ -24,7 +24,7 @@ a:active {
 #canvas {
   position: absolute;
   inset: 0;
-  padding-top: 76px;
+  padding: 58px calc(var(--panel-width) + 10px) 0 0;
 }
 
 :root {
@@ -50,6 +50,7 @@ a:active {
   --shadow: 0 6px 24px #0004;
   --corner: 12px;
   --control-height: 34px;
+  --panel-width: 220px;
 }
 :focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -114,20 +115,16 @@ header,
   --mw-chrome-border: var(--border);
   --mw-chrome-hover: var(--base01);
 }
-#canvas
-  :is(.mw-zoom-btn, .mw-popover-btn, .mw-popover-cell, .mw-plus-menu button):active:not(.danger) {
+#canvas :is(.mw-zoom-btn, .mw-plus-menu button):active {
   background: var(--base02);
 }
-#canvas :is(.mw-popover-btn.active, .mw-lifeline-plus) {
+#canvas .mw-lifeline-plus {
   background: var(--base0b);
   color: var(--base00);
   --focus-ring: var(--base00);
 }
-#canvas :is(.mw-popover-btn.active, .mw-lifeline-plus):focus-visible {
+#canvas .mw-lifeline-plus:focus-visible {
   outline-offset: -3px;
-}
-#canvas .mw-popover-cell.selected {
-  border-color: var(--base0b);
 }
 #samples-menu,
 #keys,
@@ -214,21 +211,137 @@ main {
 }
 
 #keys {
-  inset: auto 10px 46px auto;
-  margin: 0;
-  padding: 10px 14px;
+  position: absolute;
+  right: 10px;
+  bottom: 46px;
+  z-index: 5;
+  width: var(--panel-width);
+  max-height: calc(100% - 130px);
+  overflow: auto;
+  padding: 10px 12px;
   color: var(--base05);
   font-size: 12.5px;
+  box-shadow: var(--shadow);
+}
+
+#keys[data-palette] {
+  display: block;
+}
+
+#keys h2 {
+  margin: 0;
+  color: var(--base04);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#keys h3 {
+  margin: 10px 0 -4px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+#keys section {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), 1fr);
+  gap: 4px;
+  margin: 8px 0;
+}
+
+#keys section div {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 5px;
+  padding: 6px 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 10.5px;
+}
+
+#keys section .selected {
+  border-color: var(--base0b);
+}
+
+#keys section b {
+  font: 20px/1 var(--sans);
+}
+
+#keys section svg {
+  width: 32px;
+  max-width: 100%;
+  height: 18px;
+}
+
+#keys section i {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--base03);
+  border-radius: 50%;
+}
+
+#keys section i[style$="none"] {
+  background: linear-gradient(to top left, #0000 46%, var(--base08) 47% 53%, #0000 54%) !important;
+}
+
+#keys footer {
+  position: relative;
+}
+
+#keys footer section {
+  margin: 0;
+}
+
+#keys footer:has(> div) section kbd {
+  visibility: hidden;
+}
+
+#keys footer > div {
+  position: absolute;
+  inset: auto 0 5px;
+  text-align: center;
+  font-size: 10.5px;
 }
 
 #keys dl {
   display: grid;
-  grid-template-columns: auto auto;
-  gap: 5px 16px;
-  margin: 0;
+  grid-template-columns: minmax(48px, max-content) 1fr;
+  column-gap: 10px;
+  margin: 8px 0 0;
+}
+
+#keys dl div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  padding: 2px 0;
+}
+
+#keys div {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  #keys div:hover {
+    color: var(--base0b);
+  }
+}
+
+#keys dl + footer {
+  margin-top: 8px;
+}
+
+#keys dl + :is(dl, footer) {
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
 }
 
 #keys dt {
+  display: flex;
+  gap: 6px;
+}
+
+#keys kbd {
   color: var(--base0b);
   font-family: var(--mono);
 }
@@ -262,29 +375,6 @@ main {
   background: transparent;
   color: inherit;
   font: inherit;
-}
-
-#canvas .mw-popover {
-  top: 64px !important;
-  left: 10px !important;
-  transform: none;
-}
-
-#canvas .mw-popover-panel {
-  top: calc(100% + 6px);
-  bottom: auto;
-  left: 0;
-  transform: none;
-}
-
-@media (min-width: 721px) {
-  #canvas .mw-popover {
-    position: fixed;
-    z-index: 26;
-    top: var(--corner) !important;
-    left: auto !important;
-    right: 158px;
-  }
 }
 
 #canvas {
@@ -342,43 +432,17 @@ main {
   outline: none;
 }
 
-#canvas :is(.mw-popover-btn, .mw-popover-cell[data-key]) {
-  position: relative;
-  padding-bottom: 15px;
-}
-
-#canvas .mw-popover-btn {
-  height: 42px;
-}
-
-#canvas :is([data-key], .mw-popover:not(:has(> [data-key])))::after {
-  content: attr(data-key);
-  position: absolute;
-  inset: auto 0 2px;
-  text-align: center;
-  font: 600 10px var(--mono);
-  color: var(--base0b);
-  pointer-events: none;
-}
-
-#canvas .mw-popover:not(:has(> [data-key]))::after {
-  content: "space";
-  bottom: 6px;
-}
-
-#canvas .mw-popover:has(.mw-popover-cell[data-key])::after {
-  content: "esc";
-}
-
-#app:not([data-diagram="flowchart"]) #direction,
-#app:not([data-diagram="sequence"]) [data-for="sequence"],
-#app[data-diagram="sequence"] [data-for="flowchart"] {
+#app:not([data-diagram="flowchart"]) #direction {
   display: none;
 }
 #canvas .mw-zoom-controls {
   align-items: center;
   flex-wrap: nowrap;
   gap: 4px;
+  min-width: var(--panel-width);
+}
+#canvas .mw-zoom-btn {
+  flex-grow: 1;
 }
 #mermaid-preview::before {
   content: "Copy Mermaid";
@@ -473,9 +537,25 @@ main {
   padding: 9px 12px;
   font-size: 13px;
 }
+@media (pointer: coarse) {
+  :root {
+    --panel-width: 290px;
+  }
+  #keys {
+    right: 12px;
+    bottom: 58px;
+  }
+}
 @media (max-width: 720px) {
+  :root {
+    --panel-width: 248px;
+  }
   #canvas {
-    padding-top: 108px;
+    padding: 58px 0 119px;
+  }
+  #keys {
+    right: 8px;
+    bottom: 48px;
   }
   .logo svg {
     width: 20px;
@@ -497,23 +577,10 @@ main {
     width: 15px;
     height: 15px;
   }
-  #canvas .mw-popover {
-    zoom: 0.84;
-  }
   #samples-menu button {
     min-height: 42px;
   }
 }
-@container (max-width: 340px) {
-  #canvas .mw-zoom-controls {
-    gap: 3px;
-    right: 6px;
-  }
-  #canvas .mw-zoom-btn {
-    max-width: 12cqw;
-  }
-}
-
 #canvas[data-mode]::after {
   content: attr(data-mode);
   position: absolute;

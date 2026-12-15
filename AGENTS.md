@@ -16,8 +16,11 @@ doesn't.
 - `src/canvas.ts` is the only file that touches Visimer's private viewport. It
   measures rendered entities for `src/spatial.ts` to choose motion targets.
 - `src/search.ts` matches text and `src/search-box.ts` runs the search box.
-- `src/palette-keys.ts` picks letters for Visimer's buttons and `src/palette.ts`
-  presses them after Space.
+- `src/actions.ts` picks letters for Visimer's node and link actions and runs
+  them after Space. Visimer's own floating palette never shows.
+- `src/hints.ts` lists the keys that work in the current state and
+  `src/which-key.ts` draws them and presses the one you click. Add a hint when
+  adding a key to `src/keys.ts`.
 - `src/transfer.ts` runs the paste and copy dialog.
 - `src/playground.ts` manages controls, sharing and the URL fragment.
   The copy button previews Mermaid source.

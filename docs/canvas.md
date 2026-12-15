@@ -2,15 +2,15 @@
 
 Keep `MermaidCanvasView` from `@visimer/dom` 1.2.0 while Vimmer supports both
 keyboard and pointer editing. Replacing it would give us full control of focus,
-shortcuts and palette state. It would also make us responsible for the editing
+shortcuts and actions. It would also make us responsible for the editing
 behaviors below.
 
-| Current owner | Responsibilities                                                                                                                                                   |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Mermaid       | Layout and SVG rendering                                                                                                                                           |
-| Visimer Core  | Source edits, parsing, selection and history                                                                                                                       |
-| Visimer DOM   | SVG matching, hit areas, inline editing, caret recovery, live resizing, pan and zoom, pointer gestures, sequence reordering, lifeline controls and palette actions |
-| Vimmer        | Vim commands, search, branch splicing, compound operations, paste, sharing and keyboard help                                                                       |
+| Current owner | Responsibilities                                                                                                                                                |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mermaid       | Layout and SVG rendering                                                                                                                                        |
+| Visimer Core  | Source edits, parsing, selection and history                                                                                                                    |
+| Visimer DOM   | SVG matching, hit areas, inline editing, caret recovery, live resizing, pan and zoom, pointer gestures, sequence reordering, lifeline controls and node actions |
+| Vimmer        | Vim commands, search, branch splicing, compound operations, paste, sharing and keyboard help                                                                    |
 
 ## What the dependency costs
 
@@ -35,12 +35,13 @@ canvas accounts for at most 9% of initial compressed JavaScript.
 ## Where integration is fragile
 
 - `canvas.ts` saves and restores private translation fields for search and
-  overrides `fitView` to keep the diagram below the palette.
+  overrides `fitView` to keep the diagram clear of the toolbar and key panel.
   Public pan and restore methods would remove this dependency.
-- Palette shortcuts depend on button titles and CSS classes. The view toggles
-  an open panel closed when a different panel is requested. Vimmer handles
-  the switch and restores the open panel after redraw. Stable action IDs
-  and a panel API would simplify this code.
+- `canvas.ts` reads the private `actionsFor` and replaces `updatePopover` so
+  the key panel can show the actions instead of the palette. Action letters
+  depend on titles. A public action list with stable IDs would simplify this.
+- Visimer clears the selection on any press outside the canvas, so
+  `which-key.ts` hides presses on the key panel from it.
 - The editor intercepts keys in capture phase, commits on Escape through
   blur and holds typed characters until the new label is ready. A configurable
   key handler and edit lifecycle events would reduce the overlap.

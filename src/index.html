@@ -129,7 +129,8 @@
         <button
           type="button"
           class="mw-zoom-btn"
-          popovertarget="keys"
+          id="toggle-keys"
+          aria-pressed="false"
           aria-label="Keybindings"
           aria-keyshortcuts="?"
         >
@@ -149,67 +150,7 @@
       </dialog>
       <main>
         <div id="canvas" aria-label="Diagram"></div>
-        <div id="keys" popover aria-label="Keybindings">
-          <dl>
-            <dt>?</dt>
-            <dd>toggle keybindings</dd>
-            <dt>h j k l</dt>
-            <dd>move between nodes and links</dd>
-            <dt>w b</dt>
-            <dd>next or previous node</dd>
-            <dt>gg G</dt>
-            <dd>first or last node</dd>
-            <dt>v</dt>
-            <dd>select along a path, retrace to shrink</dd>
-            <dt>o in visual</dt>
-            <dd>switch active end</dd>
-            <dt>*</dt>
-            <dd>select all nodes and links</dd>
-            <dt>+</dt>
-            <dd>
-              <span data-for="flowchart">add an unconnected node</span
-              ><span data-for="sequence">add a participant</span>
-            </dd>
-            <dt>A o</dt>
-            <dd>
-              <span data-for="flowchart">add a child</span
-              ><span data-for="sequence">add a message or reply</span>
-            </dd>
-            <dt>O</dt>
-            <dd>
-              <span data-for="flowchart">add a sibling</span
-              ><span data-for="sequence">insert a message before this one</span>
-            </dd>
-            <dt>I</dt>
-            <dd>
-              <span data-for="flowchart">insert a node before</span
-              ><span data-for="sequence">insert before the selected message</span>
-            </dd>
-            <dt>i a</dt>
-            <dd>edit label from start or end</dd>
-            <dt>Shift+Enter</dt>
-            <dd>new line in a label</dd>
-            <dt>c</dt>
-            <dd>
-              <span data-for="flowchart">connect first selected node to active node</span
-              ><span data-for="sequence">send a message between selected participants</span>
-            </dd>
-            <dt>⌘V / Ctrl+V</dt>
-            <dd>paste Mermaid</dd>
-            <dt>Space</dt>
-            <dd>actions for the selection</dd>
-            <dt>d x</dt>
-            <dd>delete</dd>
-            <dt>/</dt>
-            <dd>search</dd>
-            <dt>n N</dt>
-            <dd>next or previous match</dd>
-            <dt>u, ctrl+r</dt>
-            <dd>undo, redo</dd>
-            <dt>Esc</dt>
-            <dd>back to normal mode</dd>
-          </dl>
-        </div>
+        <aside id="keys" aria-label="Keybindings" hidden></aside>
         <label id="search" hidden>
           /<input aria-label="Search diagram" autocomplete="off" spellcheck="false" />
         </label>

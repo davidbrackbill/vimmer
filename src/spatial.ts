@@ -33,9 +33,26 @@ export function nearest(targets: Target[], from: string, motion: Motion): string
   return ahead.id ?? wide.id;
 }
 
-const FIT_MARGIN = 28;
+const FIT_MARGIN = 12;
 
-export function fitBelow(top: number, pane: number, diagram: number, scale: number) {
-  const fitted = Math.min(scale, Math.max((pane - top - FIT_MARGIN) / diagram, 0.1));
-  return { scale: fitted, y: Math.max((pane - diagram * fitted) / 2, top) };
+interface Size {
+  width: number;
+  height: number;
+}
+
+export function fitInside(
+  pane: Size,
+  inset: { top: number; right: number },
+  { width, height }: Size,
+  scale: number,
+) {
+  const free = pane.width - inset.right;
+  const widest = inset.right ? (free - FIT_MARGIN * 2) / width : scale;
+  const tallest = (pane.height - inset.top - FIT_MARGIN) / height;
+  const fitted = Math.min(scale, Math.max(Math.min(widest, tallest), 0.1));
+  return {
+    scale: fitted,
+    x: Math.min((pane.width - width * fitted) / 2, free - FIT_MARGIN - width * fitted),
+    y: Math.max((pane.height - height * fitted) / 2, inset.top),
+  };
 }

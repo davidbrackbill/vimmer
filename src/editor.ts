@@ -1,11 +1,13 @@
 import type { MermaidConfig } from "mermaid";
+import { arrange, createActions } from "./actions.ts";
 import { Canvas, ENTITY } from "./canvas.ts";
 import { Editor, toMermaid } from "./document.ts";
 import { listen, take } from "./dom.ts";
+import { SEARCHING, TYPING } from "./hints.ts";
 import { createKeymap, type Press } from "./keys.ts";
-import { createPalette } from "./palette.ts";
 import { createSearch } from "./search-box.ts";
 import { themeConfig } from "./theme.ts";
+import { createWhichKey } from "./which-key.ts";
 
 function lazyMermaid() {
   let config: MermaidConfig;
@@ -24,6 +26,7 @@ function lazyMermaid() {
 export function mountEditor(
   canvas: HTMLElement,
   searchBar: HTMLElement,
+  keyPanel: HTMLElement,
   value: string,
   signal: AbortSignal,
 ) {
@@ -43,16 +46,31 @@ export function mountEditor(
   });
 
   const keys = createKeymap(editor, () => view.targets());
-  const palette = createPalette(canvas, signal);
-  editor.on("selectionChange", palette.reset);
-  editor.on("change", palette.reset);
+  const actions = createActions(() => {
+    const [id, ...others] = editor.selection;
+    if (!id || others.length) return [];
+    const onClick = () => void keys.press("d");
+    const found = view.actions(id).map((a) => (a.title === "Delete" ? { ...a, onClick } : a));
+    return editor.diagram ? arrange(found) : found;
+  });
+  editor.on("selectionChange", actions.reset);
+  editor.on("change", actions.reset);
   const search = createSearch(searchBar, view, editor, keys.jump, signal);
+  function currentHints() {
+    if (!searchBar.hidden) return SEARCHING;
+    if (document.activeElement?.matches("[contenteditable]")) return TYPING;
+    const palette = keys.visual ? undefined : actions.palette();
+    const choosing = actions.active;
+    return actions.hints() ?? { ...keys.hints(search.active), palette, choosing };
+  }
+  const updateHints = createWhichKey(keyPanel, canvas, currentHints, signal);
   let pending: Press | undefined;
   let typed = "";
 
   function markSelection() {
     if (keys.visual) canvas.dataset.mode = "VISUAL · " + editor.selection.length;
     else delete canvas.dataset.mode;
+    updateHints();
     const cursor = keys.visual ? editor.selection.at(-1) : undefined;
     for (const g of canvas.querySelectorAll("[data-mw-entity]")) {
       const id = g.getAttribute("data-mw-entity");
@@ -67,7 +85,6 @@ export function mountEditor(
       const root = editor.diagram?.root;
       if (root) editor.setSelection([root], "canvas");
     }
-    if (ok) palette.refresh();
     markSelection();
     const press = pending;
     pending = undefined;
@@ -82,10 +99,9 @@ export function mountEditor(
     if (editor.code !== before) void view.render();
   }
 
-  function chooseFromPalette(key: string) {
+  function act(key: string) {
     const index = editor.diagram?.links.findIndex((l) => l.id === editor.selection[0]) ?? -1;
-    if (key === "x") keys.press("d");
-    else palette.press(key);
+    actions.press(key);
     const reversed = !editor.selection.length && editor.diagram?.links[index];
     if (key === "r" && reversed) editor.setSelection([reversed.id], "canvas");
   }
@@ -121,11 +137,11 @@ export function mountEditor(
       return;
     }
     if (e.key === "Tab" || e.key === "Shift") return;
-    const inPalette = palette.active;
-    if (inPalette || (e.key === " " && !keys.visual && palette.open())) {
+    const acting = actions.active;
+    if (acting || (e.key === " " && !keys.visual && actions.open())) {
       take(e);
       const before = editor.code;
-      if (inPalette) chooseFromPalette(e.key);
+      if (acting) act(e.key);
       redraw(before);
       return;
     }

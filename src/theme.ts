@@ -2,6 +2,7 @@ export function themeConfig(styles: CSSStyleDeclaration) {
   const color = (slot: string) => styles.getPropertyValue(`--${slot}`).trim();
   return {
     theme: "base",
+    sequence: { diagramMarginX: 8, diagramMarginY: 8 },
     themeVariables: {
       darkMode: true,
       fontFamily: '"Inter", sans-serif',

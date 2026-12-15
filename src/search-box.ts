@@ -61,6 +61,9 @@ export function createSearch(
   on(input, "blur", () => (bar.hidden = true));
 
   return {
+    get active() {
+      return query !== "";
+    },
     repeat(backward: boolean) {
       const { diagram } = editor;
       if (!query || !diagram) return;

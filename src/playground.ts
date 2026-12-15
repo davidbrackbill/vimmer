@@ -7,6 +7,15 @@ import { createTransfer } from "./transfer.ts";
 
 const URL_DELAY = 400;
 const COPIED_DELAY = 1400;
+const KEYS_SETTING = "vimmer-keys";
+
+function savedKeys() {
+  try {
+    return localStorage.getItem(KEYS_SETTING);
+  } catch {
+    return null;
+  }
+}
 
 export function mountPlayground(root: HTMLElement) {
   const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
@@ -19,13 +28,14 @@ export function mountPlayground(root: HTMLElement) {
   const { editor, view } = mountEditor(
     find("#canvas"),
     find("#search"),
+    find("#keys"),
     codeFromHash(location.hash) ?? PRESETS.flowchart,
     signal,
   );
 
   const controls = find(".mw-zoom-controls");
   controls.prepend(find<HTMLTemplateElement>("#canvas-controls").content.cloneNode(true));
-  const help = find('[popovertarget="keys"]');
+  const help = find("#toggle-keys");
   controls.append(help);
   for (const button of controls.querySelectorAll<HTMLButtonElement>("button[title]")) {
     button.setAttribute("aria-label", button.title);
@@ -38,23 +48,29 @@ export function mountPlayground(root: HTMLElement) {
   const keys = find("#keys");
   const menu = find("#samples-menu");
   const samples = find("#samples");
+  function toggleKeys() {
+    keys.hidden = !keys.hidden;
+    help.ariaPressed = String(!keys.hidden);
+  }
+  function chooseKeys() {
+    toggleKeys();
+    localStorage.setItem(KEYS_SETTING, keys.hidden ? "hidden" : "shown");
+  }
+  const phone = matchMedia("(max-width: 720px)").matches;
+  if ((savedKeys() ?? (phone ? "hidden" : "shown")) === "shown") toggleKeys();
   capture(root, "keydown", (event) => {
     if (event.isComposing || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
     if (isTyping(event)) return;
-    if (event.key !== "?" && !(event.key === "Escape" && keys.matches(":popover-open"))) return;
+    if (event.key !== "?") return;
     take(event);
-    keys.togglePopover();
+    chooseKeys();
   });
-  for (const [panel, button] of [
-    [keys, help],
-    [menu, samples],
-  ] as const) {
-    on(panel, "toggle", () => {
-      const active = document.activeElement;
-      if (!panel.matches(":popover-open") && (active === button || active === document.body))
-        view.focus();
-    });
-  }
+  on(help, "click", chooseKeys);
+  on(menu, "toggle", () => {
+    const active = document.activeElement;
+    if (!menu.matches(":popover-open") && (active === samples || active === document.body))
+      view.focus();
+  });
 
   on(find("#direction"), "click", () => {
     toggleDirection(editor);
@@ -122,7 +138,7 @@ export function mountPlayground(root: HTMLElement) {
     const button = (event.target as Element).closest("button");
     requestAnimationFrame(() => {
       if (signal.aborted || menu.matches(":popover-open") || !document.hasFocus()) return;
-      if (button && button !== help && document.activeElement === button) view.focus();
+      if (button && document.activeElement === button) view.focus();
       else restoreFocus();
     });
   });

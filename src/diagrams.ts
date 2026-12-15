@@ -25,6 +25,7 @@ export interface Link {
 }
 
 export interface Diagram extends ReturnType<typeof indexNodes> {
+  kind: "flowchart" | "sequence";
   links: Link[];
   linkById: Map<string, Link>;
   root: string | undefined;
@@ -77,6 +78,7 @@ function flow({ nodes: items, edges }: FlowGraph): Diagram {
   }
 
   return {
+    kind: "flowchart",
     nodes,
     nodeById,
     links,
@@ -123,6 +125,7 @@ function sequence({ participants, events }: SequenceGraph): Diagram {
   }
 
   return {
+    kind: "sequence",
     nodes,
     nodeById,
     links,

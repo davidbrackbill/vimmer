@@ -4,7 +4,7 @@ import { diagramOf, renamed } from "../src/diagrams.ts";
 import { Editor } from "../src/document.ts";
 import { createKeymap } from "../src/keys.ts";
 import { PRESETS } from "../src/samples.ts";
-import { actionKeys } from "../src/palette-keys.ts";
+import { actionKeys, arrange, createActions } from "../src/actions.ts";
 import { matches, panToward, repeatIndex } from "../src/search.ts";
 import { nearest, type Target } from "../src/spatial.ts";
 
@@ -294,30 +294,118 @@ describe("renaming", () => {
   });
 });
 
-describe("palette letters", () => {
+describe("actions", () => {
   test("node and link actions get their own letters", () => {
-    expect(actionKeys(["Node shape", "Colors", "Duplicate", "Edit text", "Delete"])).toEqual([
-      "s",
-      "c",
-      "d",
-      "e",
-      "x",
+    expect(actionKeys(["Node shape", "Colors", "Duplicate", "Delete"])).toEqual([..."scdx"]);
+    const link = actionKeys(["Line style", "Edge color", "Reverse direction", "Delete"]);
+    expect(link).toEqual([..."scrx"]);
+  });
+
+  test("a link's line choices share one panel and label editing is left to i and a", () => {
+    const choices = (title: string) => ({
+      title,
+      panel: { title, sections: [{ items: [{ title: `${title} 1`, onClick() {} }] }] },
+    });
+    const [style, ...rest] = arrange([
+      choices("Arrow"),
+      choices("Stroke"),
+      choices("Edge color"),
+      choices("Animate edge"),
+      choices("Edge curve (diagram-wide)"),
+      { title: "Edit text" },
+      { title: "Delete" },
     ]);
-    const link = actionKeys([
-      "Arrow",
+    expect(style?.panel?.sections?.map((section) => section.title)).toEqual([
       "Stroke",
-      "Edge color",
-      "Animate edge",
+      "Arrow",
       "Edge curve (diagram-wide)",
-      "Reverse direction",
-      "Edit text",
-      "Delete",
+      "Animate edge",
     ]);
-    expect(link).toEqual(["a", "s", "c", "m", "u", "r", "e", "x"]);
+    expect(rest.map((action) => action.title)).toEqual(["Edge color", "Delete"]);
+  });
+
+  test("a panel opens, steps back and runs the chosen item", () => {
+    const ran: string[] = [];
+    const item = (title: string) => ({ title, onClick: () => ran.push(title) });
+    const actions = createActions(() => [
+      {
+        title: "Colors",
+        panel: { title: "Colors", sections: [{ items: [item("Red")] }, { items: [item("Blue")] }] },
+      },
+      item("Duplicate"),
+    ]);
+    expect(actions.palette()?.keys).toEqual(["c", "d"]);
+    expect(actions.active).toBeFalse();
+    actions.open();
+    expect(actions.hints()).toBeUndefined();
+    actions.press("c");
+    expect(actions.hints()?.title).toBe("Colors");
+    actions.press("Escape");
+    expect(actions.hints()).toBeUndefined();
+    expect(actions.active).toBeTrue();
+    for (const key of "cb") actions.press(key);
+    expect(ran).toEqual(["Blue"]);
+    expect(actions.active).toBeFalse();
   });
 
   test("other actions take unused letters", () => {
     expect(actionKeys(["Something", "Delete", "Another"])).toEqual(["a", "x", "b"]);
+  });
+});
+
+describe("key hints", () => {
+  test.each([
+    [TREE, undefined, ""],
+    [TREE, "node:A", ""],
+    [TREE, "node:B", ""],
+    [TREE, "node:B", "d"],
+    [TREE, "node:B", "du"],
+    [TREE, "edge:A->B#0", ""],
+    [TREE, "node:A", "v"],
+    [TREE, "node:A", "vjj"],
+    [TREE, "node:A", "g"],
+    [PRESETS.sequence, undefined, ""],
+    [PRESETS.sequence, "participant:H", ""],
+    [PRESETS.sequence, "event:5", ""],
+  ])("every hint for %j from %s after %j does something", (code, from, typed) => {
+    const start = () => {
+      const state = setup(code, from);
+      for (const key of typed) state.press(key);
+      return state;
+    };
+    const snapshot = ({ editor, keys }: ReturnType<typeof setup>) =>
+      JSON.stringify([editor.code, editor.selection, keys.visual, keys.hints()]);
+    const listed = start()
+      .keys.hints()
+      .groups.map((group) => Object.entries(group));
+    const changes = listed.slice(1).flat();
+    for (const [keys, action] of listed.flat().filter(([, action]) => action)) {
+      for (const key of keys.split(" ")) {
+        if (key === "/") continue;
+        const state = start();
+        const before = snapshot(state);
+        const presses = { gg: ["g", "g"], "^r": ["ctrl+r"], Esc: ["Escape"] }[key] ?? [key];
+        const results = presses.map((press) => state.press(press));
+        expect(results, `${key}: ${action}`).not.toContain(null);
+        if (!changes.some(([other]) => other === keys)) continue;
+        const edits = results.some((result) => result?.edit);
+        expect(edits || snapshot(state) !== before, `${key}: ${action}`).toBeTrue();
+      }
+    }
+  });
+
+  test("hints follow the selection and mode", () => {
+    const { keys, press } = setup(TREE, "node:A");
+    const actions = () => Object.assign({}, ...keys.hints().groups);
+    expect(actions().O).toBeFalsy();
+    expect(actions().u).toBeFalsy();
+    press("j");
+    expect(keys.hints().title).toBe("Link");
+    expect(actions()["o A"]).toBeFalsy();
+    press("v");
+    press("j");
+    expect(keys.hints().title).toBe("2 selected");
+    expect(actions().o).toBe("switch active end");
   });
 });
 

@@ -1,5 +1,6 @@
 import type { Editor } from "./document.ts";
 import type { Diagram, Place } from "./diagrams.ts";
+import { hintsFor } from "./hints.ts";
 import { type Motion, nearest, type Target } from "./spatial.ts";
 
 export interface Press {
@@ -120,6 +121,7 @@ export function createKeymap(editor: Editor, locate: () => Target[]) {
     press,
     reset,
     jump,
+    hints: (searched = false) => hintsFor(editor, visual, waitingForG, searched),
     get visual() {
       return visual;
     },

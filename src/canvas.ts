@@ -1,6 +1,6 @@
-import { MermaidCanvasView } from "@visimer/dom";
+import { MermaidCanvasView, type PopoverAction, type ViewOptions } from "@visimer/dom";
 import type { Press } from "./keys.ts";
-import { fitBelow, type Target } from "./spatial.ts";
+import { fitInside, type Target } from "./spatial.ts";
 
 interface Position {
   zoomTx: number;
@@ -12,6 +12,7 @@ interface Viewport extends Position {
   zoomScale: number;
   svgSize: { width: number; height: number } | null;
   applyViewTransform(): void;
+  actionsFor(id: string): PopoverAction[];
   updatePopover(): void;
 }
 
@@ -33,6 +34,11 @@ function above(a: Element, b: Element) {
 }
 
 export class Canvas extends MermaidCanvasView {
+  constructor(options: ViewOptions) {
+    super(options);
+    this.viewport.updatePopover = () => {};
+  }
+
   private get viewport() {
     return this as unknown as Viewport;
   }
@@ -57,13 +63,19 @@ export class Canvas extends MermaidCanvasView {
     const { container, viewport } = this;
     const { svgSize } = viewport;
     if (!svgSize || !container.clientHeight) return;
-    const top = parseFloat(getComputedStyle(container).paddingTop);
-    const { scale, y } = fitBelow(top, container.clientHeight, svgSize.height, viewport.zoomScale);
-    viewport.zoomTx = (container.clientWidth - svgSize.width * scale) / 2;
+    const { paddingTop, paddingRight, paddingBottom } = getComputedStyle(container);
+    const height = container.clientHeight - parseFloat(paddingBottom);
+    const pane = { width: container.clientWidth, height };
+    const inset = { top: parseFloat(paddingTop), right: parseFloat(paddingRight) };
+    const { scale, x, y } = fitInside(pane, inset, svgSize, viewport.zoomScale);
+    viewport.zoomTx = x;
     viewport.zoomTy = y;
     viewport.zoomScale = scale;
     viewport.applyViewTransform();
-    viewport.updatePopover();
+  }
+
+  actions(id: string) {
+    return this.viewport.actionsFor(id);
   }
 
   focus() {
