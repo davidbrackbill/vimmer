@@ -24,7 +24,7 @@ function step(diagram: Diagram, locate: () => Target[], from: string | undefined
   if (isMotion(key)) return nearest(locate(), from, key);
   const node = diagram.nodeById.get(from);
   if (node) return diagram.nodes[node.index + (key === "w" ? 1 : -1)]?.id;
-  const link = diagram.links.find((l) => l.id === from);
+  const link = diagram.linkById.get(from);
   if (link) return key === "w" ? link.target : link.source;
   return key === "w" ? diagram.nodes[0]?.id : undefined;
 }
@@ -112,8 +112,7 @@ export function createKeymap(editor: Editor, locate: () => Target[]) {
     if (place) return { edit: editor.add(place, selected) };
 
     if (!selected || (key !== "i" && key !== "a")) return null;
-    if (!diagram.nodeById.has(selected) && !diagram.links.some((l) => l.id === selected))
-      return null;
+    if (!diagram.nodeById.has(selected) && !diagram.linkById.has(selected)) return null;
     return { edit: selected, caret: key === "i" ? "start" : "end" };
   }
 

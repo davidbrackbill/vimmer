@@ -1,28 +1,26 @@
-import { actionKeys, CHOICE_KEYS } from "./menu.ts";
+import { listen } from "./dom.ts";
+import { actionKeys, CHOICE_KEYS } from "./palette-keys.ts";
 
-export function createMenu(canvas: HTMLElement, signal: AbortSignal) {
+export function createPalette(canvas: HTMLElement, signal: AbortSignal) {
   let popover: HTMLElement | null = null;
   let expanded: HTMLButtonElement | null = null;
 
-  canvas.addEventListener(
-    "click",
-    (event) => {
-      if (!(event.target instanceof Element)) return;
-      const button = event.target.closest<HTMLButtonElement>(".mw-popover-btn.has-panel");
-      if (!button) {
-        if (event.target.closest(".mw-popover button")) expanded = null;
-        return;
-      }
-      const previous = expanded;
-      if (previous && previous !== button && previous.isConnected) previous.click();
-      expanded = previous === button ? null : button;
-      if (event.isTrusted && popover?.isConnected)
-        queueMicrotask(() => {
-          if (popover?.isConnected) label();
-        });
-    },
-    { capture: true, signal },
-  );
+  const on = listen(signal, true);
+  on(canvas, "click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>(".mw-popover-btn.has-panel");
+    if (!button) {
+      if (event.target.closest(".mw-popover button")) expanded = null;
+      return;
+    }
+    const previous = expanded;
+    if (previous && previous !== button && previous.isConnected) previous.click();
+    expanded = previous === button ? null : button;
+    if (event.isTrusted && popover?.isConnected)
+      queueMicrotask(() => {
+        if (popover?.isConnected) label();
+      });
+  });
 
   const actions = () => [...popover!.querySelectorAll<HTMLElement>(":scope > .mw-popover-btn")];
   const choices = () => [...popover!.querySelectorAll<HTMLElement>(".mw-popover-cell")];

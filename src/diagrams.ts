@@ -9,9 +9,12 @@ import type {
 
 export type Place = "child" | "sibling" | "before" | "alone";
 
+const byId = <T extends { id: string }>(items: T[]) =>
+  new Map(items.map((item) => [item.id, item]));
+
 function indexNodes(items: { entityId: string; id: string; label: string }[]) {
   const nodes = items.map((n, index) => ({ id: n.entityId, name: n.id, label: n.label, index }));
-  return { nodes, nodeById: new Map(nodes.map((node) => [node.id, node])) };
+  return { nodes, nodeById: byId(nodes) };
 }
 
 export interface Link {
@@ -23,6 +26,7 @@ export interface Link {
 
 export interface Diagram extends ReturnType<typeof indexNodes> {
   links: Link[];
+  linkById: Map<string, Link>;
   root: string | undefined;
   back(id: string): string | undefined;
   add(scratch: MermaidWysiwygEditor, place: Place, selected?: string): string | undefined;
@@ -62,6 +66,7 @@ function flow({ nodes: items, edges }: FlowGraph): Diagram {
     source: `node:${l.source}`,
     target: `node:${l.target}`,
   }));
+  const linkById = byId(links);
   const parents = new Map<string, string>();
   for (const { source, target } of links) {
     if (source !== target && nodeById.has(source) && !parents.has(target))
@@ -75,11 +80,12 @@ function flow({ nodes: items, edges }: FlowGraph): Diagram {
     nodes,
     nodeById,
     links,
+    linkById,
     root: (nodes.find((n) => !parents.has(n.id)) ?? nodes[0])?.id,
-    back: (id) => links.find((l) => l.id === id)?.source ?? parents.get(id),
+    back: (id) => linkById.get(id)?.source ?? parents.get(id),
     connect: wire,
     add(scratch, place, selected) {
-      if (place !== "alone" && links.some((l) => l.id === selected)) return;
+      if (place !== "alone" && selected && linkById.has(selected)) return;
       const id = created(scratch, { type: "addNode", label: "New" });
       if (!id || !selected || !nodeById.has(selected)) return id;
       const parent = parents.get(selected);
@@ -107,6 +113,7 @@ function sequence({ participants, events }: SequenceGraph): Diagram {
       target: `participant:${target}`,
     };
   });
+  const linkById = byId(links);
   function neighbor(id: string) {
     const i = nodeById.get(id)?.index ?? -1;
     return nodes[i + 1]?.id ?? nodes[i - 1]?.id ?? id;
@@ -119,6 +126,7 @@ function sequence({ participants, events }: SequenceGraph): Diagram {
     nodes,
     nodeById,
     links,
+    linkById,
     root: nodes[0]?.id,
     back(id) {
       const node = nodeById.get(id);
@@ -129,7 +137,7 @@ function sequence({ participants, events }: SequenceGraph): Diagram {
     connect: message,
     add(scratch, place, selected) {
       if (place === "alone" || !selected) return created(scratch, { type: "seq.addParticipant" });
-      const link = links.find((l) => l.id === selected);
+      const link = linkById.get(selected);
       if (!link) {
         if (place === "before") return;
         return created(scratch, message(selected, neighbor(selected)));

@@ -364,7 +364,9 @@ a:active {
   content: "esc";
 }
 
-#direction[hidden] {
+.visimer-editor:not([data-diagram="flowchart"]) #direction,
+.visimer-editor:not([data-diagram="sequence"]) [data-for="sequence"],
+.visimer-editor[data-diagram="sequence"] [data-for="flowchart"] {
   display: none;
 }
 .site-demo-canvas .mw-zoom-controls {

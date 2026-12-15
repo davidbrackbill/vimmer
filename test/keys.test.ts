@@ -4,7 +4,7 @@ import { diagramOf, renamed } from "../src/diagrams.ts";
 import { Editor } from "../src/document.ts";
 import { createKeymap } from "../src/keys.ts";
 import { PRESETS } from "../src/samples.ts";
-import { actionKeys } from "../src/menu.ts";
+import { actionKeys } from "../src/palette-keys.ts";
 import { matches, panToward, repeatIndex } from "../src/search.ts";
 import { nearest, type Target } from "../src/spatial.ts";
 
@@ -294,7 +294,7 @@ describe("renaming", () => {
   });
 });
 
-describe("popover letters", () => {
+describe("palette letters", () => {
   test("node and link actions get their own letters", () => {
     expect(actionKeys(["Node shape", "Colors", "Duplicate", "Edit text", "Delete"])).toEqual([
       "s",

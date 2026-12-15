@@ -12,9 +12,10 @@ doesn't.
   deletion to avoid overlapping edits.
 - `src/editor.ts` connects keyboard and pointer events to Visimer's canvas.
   It measures rendered entities for `src/spatial.ts` to choose motion targets.
-- `src/search.ts` and `src/find.ts` handle matching and the search box.
+- `src/search.ts` matches text and `src/search-box.ts` runs the search box.
   The search box pans the canvas using Visimer's private viewport fields.
-- `src/menu.ts` and `src/popover.ts` bind Space shortcuts to Visimer buttons.
+- `src/palette-keys.ts` picks letters for Visimer's buttons and `src/palette.ts`
+  presses them after Space.
 - `src/playground.ts` manages controls, import, sharing and the URL fragment.
   The copy button previews Mermaid source.
 - The theme, samples, share format and logo derive from Visimer's playground.

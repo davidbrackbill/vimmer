@@ -118,13 +118,7 @@
             />
           </svg>
         </button>
-        <button
-          type="button"
-          class="mw-zoom-btn"
-          id="direction"
-          aria-label="Switch orientation"
-          hidden
-        >
+        <button type="button" class="mw-zoom-btn" id="direction" aria-label="Switch orientation">
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -180,19 +174,34 @@
             <dt>*</dt>
             <dd>select all nodes and links</dd>
             <dt>+</dt>
-            <dd id="new-entity"></dd>
+            <dd>
+              <span data-for="flowchart">add an unconnected node</span
+              ><span data-for="sequence">add a participant</span>
+            </dd>
             <dt>A o</dt>
-            <dd id="append-entity"></dd>
+            <dd>
+              <span data-for="flowchart">add a child</span
+              ><span data-for="sequence">add a message or reply</span>
+            </dd>
             <dt>O</dt>
-            <dd id="sibling-entity"></dd>
+            <dd>
+              <span data-for="flowchart">add a sibling</span
+              ><span data-for="sequence">insert a message before this one</span>
+            </dd>
             <dt>I</dt>
-            <dd id="before-entity"></dd>
+            <dd>
+              <span data-for="flowchart">insert a node before</span
+              ><span data-for="sequence">insert before the selected message</span>
+            </dd>
             <dt>i a</dt>
             <dd>edit label from start or end</dd>
             <dt>Shift+Enter</dt>
             <dd>new line in a label</dd>
             <dt>c</dt>
-            <dd id="connect-entities"></dd>
+            <dd>
+              <span data-for="flowchart">connect first selected node to active node</span
+              ><span data-for="sequence">send a message between selected participants</span>
+            </dd>
             <dt>⌘V / Ctrl+V</dt>
             <dd>paste Mermaid</dd>
             <dt>Space</dt>
